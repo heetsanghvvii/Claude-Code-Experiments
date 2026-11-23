@@ -15,11 +15,16 @@ import {
 import type { Persona, StageKey, Step } from '../data/types';
 import { cx } from '../lib';
 
+/** Level 1 hides process IDs that the data embeds in step text, e.g. "(scope: see OD11)". */
+export function plainText(t: string): string {
+  return t.replace(/\s*\((?:[^()]*?)\b(?:OD|G)\d\d\)/g, '').trim();
+}
+
 function personaName(p: string) {
   return p === 'System' ? 'System (automatic)' : p;
 }
 
-function Neighbour({ label, steps, empty }: { label: string; steps: Step[]; empty: string }) {
+function Neighbour({ label, steps, empty, issues }: { label: string; steps: Step[]; empty: string; issues: boolean }) {
   return (
     <div>
       <div className="eyebrow mb-1.5">{label}</div>
@@ -31,7 +36,7 @@ function Neighbour({ label, steps, empty }: { label: string; steps: Step[]; empt
             <li key={s.id} className="text-[15px] leading-snug">
               <span className="font-semibold text-navy">{personaName(s.p)}</span>
               <span className="text-muted">: </span>
-              <span className="text-ink">{s.t}</span>
+              <span className="text-ink">{issues ? s.t : plainText(s.t)}</span>
             </li>
           ))}
         </ul>
@@ -57,7 +62,7 @@ function RoleStep({ step, open, onToggle, issues }: { step: Step; open: boolean;
                 <SidBadge sid={step.sid} />
               </span>
             )}
-            <span className="block text-[17px] font-medium leading-snug text-ink">{step.t}</span>
+            <span className="block text-[17px] font-medium leading-snug text-ink">{issues ? step.t : plainText(step.t)}</span>
           </span>
           <span aria-hidden className={cx('mt-1 text-[18px] leading-none text-teal transition-transform', open && 'rotate-90')}>
             ›
@@ -74,9 +79,9 @@ function RoleStep({ step, open, onToggle, issues }: { step: Step; open: boolean;
         )}
         {open && (
           <div id={panelId} className="space-y-4 border-t border-line px-4 py-4">
-            <Neighbour label="Before you" steps={n.before} empty="This is where the journey starts." />
-            <Neighbour label="With you" steps={n.withYou} empty="No one else acts in this step." />
-            <Neighbour label="After you" steps={n.after} empty="This is the end of the journey." />
+            <Neighbour label="Before you" issues={issues} steps={n.before} empty="This is where the journey starts." />
+            <Neighbour label="With you" issues={issues} steps={n.withYou} empty="No one else acts in this step." />
+            <Neighbour label="After you" issues={issues} steps={n.after} empty="This is the end of the journey." />
             {deeper && step.sid && (
               <button type="button" onClick={() => openDeeper(step.sid!)} className="tap w-full rounded-lg border-2 border-teal px-4 py-2 text-left text-[15px] font-semibold text-teal hover:bg-teal hover:text-white">
                 Go deeper: {deeper}

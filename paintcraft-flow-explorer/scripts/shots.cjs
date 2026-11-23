@@ -11,12 +11,12 @@ const widths = [390, 1440];
   const browser = await chromium.launch();
   const errors = [];
   for (const w of widths) {
-    const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : 900 } });
+    const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : 900 }, reducedMotion: 'reduce' });
     page.on('console', (m) => m.type() === 'error' && errors.push(`${w} ${m.text()}`));
     page.on('pageerror', (e) => errors.push(`${w} ${e.message}`));
     for (const h of hashes) {
       await page.goto(base + '#' + h);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(900);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 0) errors.push(`${w} #${h} page overflows by ${overflow}px`);
       await page.screenshot({ path: `${out}/${w}-${h.replace(/[^a-z0-9-]/gi, '_')}.png`, fullPage: true });

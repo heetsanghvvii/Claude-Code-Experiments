@@ -3,9 +3,9 @@ import { data, gapsPerStage, stageByKey } from '../data/selectors';
 import type { StageKey } from '../data/types';
 import { cx } from '../lib';
 
-const MAIN_Y = 150;
-const BRANCH_Y = 74;
-const HEIGHT = 262;
+const MAIN_Y = 176;
+const BRANCH_Y = 100;
+const HEIGHT = 288;
 const R = 26;
 
 interface Props {
@@ -85,11 +85,12 @@ export default function JourneyLine({ selected, onSelect, activeStages, playing 
             <div
               key={k}
               className={cx('snap-stop absolute flex flex-col items-center transition-opacity duration-300', dim && 'opacity-25')}
-              style={{ left: p.x - colW / 2, width: colW, top: isM ? p.y - R - 40 : p.y - R }}
+              style={{ left: p.x - colW / 2, width: colW, top: isM ? p.y - R - 66 : p.y - R }}
             >
               {isM && (
-                <div className="mb-1 flex h-[36px] flex-col items-center justify-end">
-                  <span className={cx('rounded-full px-1.5 text-[13px] font-semibold leading-5', gaps ? 'bg-gap text-white' : 'text-muted')}>{gaps} {gaps === 1 ? 'gap' : 'gaps'}</span>
+                <div className="mb-1.5 flex h-[60px] w-[170px] flex-col items-center justify-end text-center leading-tight">
+                  <span className={cx('text-[13px]', on ? 'font-bold text-navy' : 'font-semibold text-ink')}>{st.name}</span>
+                  <span className="text-[13px] text-muted">runs alongside Execution</span>
                 </div>
               )}
               <button
@@ -111,10 +112,7 @@ export default function JourneyLine({ selected, onSelect, activeStages, playing 
                 {k}
               </button>
               {isM ? (
-                <div className="absolute left-1/2 top-[44px] w-[140px] -translate-x-[calc(100%+36px)] text-right leading-tight">
-                  <span className={cx('block text-[13px]', on ? 'font-bold text-navy' : 'font-semibold text-ink')}>{st.name}</span>
-                  <span className="block text-[13px] text-muted">runs alongside Execution</span>
-                </div>
+                <span className={cx('absolute left-1/2 top-[80px] ml-[34px] whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold leading-5', gaps ? 'bg-gap text-white' : 'bg-white text-muted')}>{gaps} {gaps === 1 ? 'gap' : 'gaps'}</span>
               ) : (
                 <>
                   <div className={cx('mt-2 px-1 text-center text-[13px] leading-tight', on ? 'font-bold text-navy' : 'font-semibold text-ink')}>{st.name}</div>

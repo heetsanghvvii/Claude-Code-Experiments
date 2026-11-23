@@ -115,7 +115,7 @@ export default function Search({ roleArea, issues }: { roleArea: boolean; issues
                     <span className={cx(r.kind === 'Gap' && 'text-[#9E2B20]', r.kind === 'Decision' && 'text-[#7A4B00]')}>{r.kind}</span>
                     <span className="truncate font-medium">{r.sub}</span>
                   </span>
-                  <span className="mt-0.5 line-clamp-2 block text-[15px] leading-snug text-ink">{r.title}</span>
+                  <span className="mt-0.5 line-clamp-2 text-[15px] leading-snug text-ink">{r.title}</span>
                 </button>
               </li>
             );

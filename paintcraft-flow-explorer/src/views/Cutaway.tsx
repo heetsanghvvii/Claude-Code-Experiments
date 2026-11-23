@@ -33,7 +33,7 @@ function MiniCard({ s, sel, onClick }: { s: Step; sel: string | null; onClick: (
       style={{ background: st.tint, borderLeft: `4px ${s.s === 'PROP' ? 'dashed' : 'solid'} ${st.edge}` }}
     >
       <span className="block text-[13px] font-bold tabular-nums text-navy">{s.sid ?? 'Call'}</span>
-      <span className="line-clamp-3 block text-[13px] leading-snug text-ink">{s.t}</span>
+      <span className="line-clamp-3 text-[13px] leading-snug text-ink">{s.t}</span>
     </button>
   );
 }
@@ -124,7 +124,7 @@ export default function Cutaway() {
       {/* desktop: stacked layers */}
       <div className="hidden overflow-x-auto lg:block">
         <div className="min-w-[1120px]">
-          <div className="sticky top-0 grid grid-cols-[132px_repeat(12,minmax(0,1fr))] gap-1.5 pb-2">
+          <div className="sticky top-0 grid grid-cols-[116px_repeat(12,minmax(0,1fr))] gap-1.5 pb-2">
             <span />
             {data.journeyOrder.map((k) => (
               <div key={k} className="flex flex-col items-center gap-1 border-b-4 pb-1.5 text-center" style={{ borderColor: data.stageColors[k] }}>
@@ -142,7 +142,7 @@ export default function Cutaway() {
               return (
                 <div
                   key={p.id}
-                  className={cx('grid grid-cols-[132px_repeat(12,minmax(0,1fr))] gap-1.5 rounded-xl border p-1.5 transition-all duration-300', !reduced && 'layer-in', faded ? 'border-transparent opacity-30 blur-[0.5px]' : 'border-line bg-white shadow-[0_2px_8px_rgba(20,54,92,0.06)]', layer === p.id && 'border-navy')}
+                  className={cx('grid grid-cols-[116px_repeat(12,minmax(0,1fr))] gap-1.5 rounded-xl border p-1.5 transition-all duration-300', !reduced && 'layer-in', faded ? 'border-transparent opacity-30 blur-[0.5px]' : 'border-line bg-white shadow-[0_2px_8px_rgba(20,54,92,0.06)]', layer === p.id && 'border-navy')}
                   style={{ ['--from' as string]: `${-i * 14}px`, animationDelay: `${i * 40}ms` }}
                 >
                   <button type="button" aria-pressed={layer === p.id} onClick={() => setLayer((l) => (l === p.id ? null : p.id))} className="flex flex-col items-start justify-center rounded-lg px-2 py-1 text-left hover:bg-paper">

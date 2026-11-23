@@ -81,3 +81,8 @@ body {
   }
   .marker-pulse { display: none; }
 }
+
+/* presentation mode: larger type for the room */
+html.present main {
+  zoom: 1.12;
+}

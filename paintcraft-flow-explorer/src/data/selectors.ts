@@ -155,7 +155,7 @@ export function statusMixText(mix: StatusMix, d: PaintcraftData = data): string 
   const order: StatusKey[] = ['LIVE', 'P2', 'MANUAL', 'GAP', 'NR'];
   return order
     .filter((k) => mix[k])
-    .map((k) => `${mix[k]} ${d.status[k].label.toLowerCase()}`)
+    .map((k) => `${mix[k]} ${d.status[k].label.startsWith('Pulse') ? d.status[k].label : d.status[k].label.toLowerCase()}`)
     .join(', ');
 }
 

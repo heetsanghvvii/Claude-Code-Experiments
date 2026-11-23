@@ -105,11 +105,13 @@ export default function Journey({ stageParam, stepParam, autoplay }: { stagePara
 
   return (
     <div className="mx-auto max-w-page px-4 pt-8 md:px-8 md:pt-12">
-      <PageTitle eyebrow="Process view" title="The journey, lead to closure">
-        Twelve stages. Pick a station, or play the journey. Milestone payments run alongside Execution.
-      </PageTitle>
+      {!presenting && (
+        <PageTitle eyebrow="Process view" title="The journey, lead to closure">
+          Twelve stages. Pick a station, or play the journey. Milestone payments run alongside Execution.
+        </PageTitle>
+      )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className={cx('mb-4 flex-wrap items-center gap-2', presenting ? 'hidden' : 'flex')}>
         <button type="button" onClick={play} className="tap inline-flex items-center gap-2 rounded-lg bg-teal px-5 text-[16px] font-semibold text-white hover:bg-[#0c7072]">
           <span aria-hidden className="inline-block w-3 text-center">{playing ? '❚❚' : '▶'}</span>
           {playing ? 'Pause' : idx > 0 && idx < order.length - 1 ? 'Resume journey' : 'Play journey'}
@@ -133,7 +135,7 @@ export default function Journey({ stageParam, stepParam, autoplay }: { stagePara
         </div>
       </div>
 
-      <div className="mb-8">
+      <div className={cx('mb-8', presenting && 'hidden')}>
         <div className="eyebrow mb-2">Show one role</div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
           {[null, ...data.personas.map((p) => p.id)].map((p) => (

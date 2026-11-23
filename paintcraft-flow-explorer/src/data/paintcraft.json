@@ -1,0 +1,1800 @@
+{
+ "stages": [
+  {
+   "k": "L",
+   "name": "Lead capture",
+   "owner": "Heet (to confirm)",
+   "done": "Lead qualified, survey booking offered",
+   "codes": 8
+  },
+  {
+   "k": "S",
+   "name": "Survey",
+   "owner": "Heet (to confirm)",
+   "done": "Survey complete, data locked",
+   "codes": 10
+  },
+  {
+   "k": "C",
+   "name": "Colour and specification",
+   "owner": "TBC",
+   "done": "Specification locked, customer confirmed",
+   "codes": 6
+  },
+  {
+   "k": "E",
+   "name": "Estimation and approval",
+   "owner": "Bharath",
+   "done": "Estimate approved, advance payment received",
+   "codes": 8
+  },
+  {
+   "k": "A",
+   "name": "Contractor assignment",
+   "owner": "Ritika",
+   "done": "Contractor confirmed and accepted",
+   "codes": 7
+  },
+  {
+   "k": "P",
+   "name": "Pre-site visit",
+   "owner": "Ritika",
+   "done": "Visit complete, details captured in Pulse",
+   "codes": 16
+  },
+  {
+   "k": "B",
+   "name": "BOM and project plan",
+   "owner": "Ritika",
+   "done": "BOM final, plan loaded",
+   "codes": 4
+  },
+  {
+   "k": "X",
+   "name": "Execution",
+   "owner": "Ritika",
+   "done": "Execution on track, no active issues",
+   "codes": 20
+  },
+  {
+   "k": "M",
+   "name": "Milestone payments",
+   "owner": "TBC",
+   "done": "All payments current (runs alongside X)",
+   "codes": 6
+  },
+  {
+   "k": "Q",
+   "name": "Quality check",
+   "owner": "Ritika",
+   "done": "QC passed",
+   "codes": 11
+  },
+  {
+   "k": "H",
+   "name": "Handover and walkthrough",
+   "owner": "TBC",
+   "done": "Customer sign-off, warranty issued",
+   "codes": 7
+  },
+  {
+   "k": "Z",
+   "name": "Closure and settlement",
+   "owner": "Shubham",
+   "done": "Site closed, contractor settled",
+   "codes": 7
+  }
+ ],
+ "gaps": [
+  {
+   "id": "G01",
+   "stage": "L",
+   "t": "About 800 customers in November passed the pincode check, then failed the location check.",
+   "ref": "L-03",
+   "theme": "data"
+  },
+  {
+   "id": "G02",
+   "stage": "L",
+   "t": "Customers who book a slot get no confirmation call; only leads without a slot are called.",
+   "ref": "",
+   "theme": "cust"
+  },
+  {
+   "id": "G03",
+   "stage": "S",
+   "t": "Surveyor never accepts the job, and gets no morning list of the day's surveys.",
+   "ref": "S-02, S-09",
+   "theme": "see"
+  },
+  {
+   "id": "G04",
+   "stage": "S",
+   "t": "The 8 AM OTP goes out even when the survey is later cancelled.",
+   "ref": "",
+   "theme": "data"
+  },
+  {
+   "id": "G05",
+   "stage": "S",
+   "t": "Geotag is taken where the OTP is entered, sometimes about 10 km from the site. The check-in photo is never checked, and the customer's own location is not used to verify.",
+   "ref": "S-04",
+   "theme": "data"
+  },
+  {
+   "id": "G06",
+   "stage": "S",
+   "t": "Surveyor cannot see sq ft, waterproofing or wood-finish needs that the lead form already captured.",
+   "ref": "",
+   "theme": "see"
+  },
+  {
+   "id": "G07",
+   "stage": "E",
+   "t": "TSM GBD gets estimates only on WhatsApp, with no list to work from. The FA is not sent the estimate and drops out after the survey.",
+   "ref": "",
+   "theme": "see"
+  },
+  {
+   "id": "G08",
+   "stage": "E",
+   "t": "Contact center emails TSMs after each walkthrough call; under 10% reply. Customer start-date questions are passed to a field team that may never call.",
+   "ref": "",
+   "theme": "see"
+  },
+  {
+   "id": "G09",
+   "stage": "E",
+   "t": "Conversion follow-up is done offline. The follow-up pipeline is not recorded anywhere in the system.",
+   "ref": "E-03, E-05, E-06",
+   "theme": "see"
+  },
+  {
+   "id": "G10",
+   "stage": "E",
+   "t": "GBD incentive is paid at conversion, so nobody senior owns the site after payment. About Rs 10 Cr of sites counted against Rs 2 Cr collected.",
+   "ref": "",
+   "theme": "own"
+  },
+  {
+   "id": "G11",
+   "stage": "A",
+   "t": "Dealer acceptance and contractor alignment happen on the phone and are not recorded.",
+   "ref": "A-00, A-02",
+   "theme": "own"
+  },
+  {
+   "id": "G12",
+   "stage": "A",
+   "t": "No contractor capacity check. 40% or more of assigned contractors are new and outside the pool, so the recommended contractor is mostly bypassed.",
+   "ref": "A-05",
+   "theme": "con"
+  },
+  {
+   "id": "G13",
+   "stage": "A",
+   "t": "A dealer can refuse after the customer has paid. The site moves to another dealer and FA with no context.",
+   "ref": "A-04, P-14",
+   "theme": "own"
+  },
+  {
+   "id": "G14",
+   "stage": "A",
+   "t": "Wrong or blank TSM mapping in SFA sends the job to the wrong person, or to nobody.",
+   "ref": "",
+   "theme": "own"
+  },
+  {
+   "id": "G15",
+   "stage": "A",
+   "t": "Few sites reach the contractor's Opus ID (about 886 of 9,700), so assurance and scans cannot link to the site.",
+   "ref": "",
+   "theme": "con"
+  },
+  {
+   "id": "G16",
+   "stage": "P",
+   "t": "Customer is told a pre-site date but not what the visit is, and is not aligned on it. The FA does not introduce the CA.",
+   "ref": "P-01, P-03",
+   "theme": "own"
+  },
+  {
+   "id": "G17",
+   "stage": "B",
+   "t": "On Pulse 1.0 the contractor gets no BOM or project plan. Scope surprises surface on site and contractors leave mid-way.",
+   "ref": "P-09, P-11, B-00",
+   "theme": "con"
+  },
+  {
+   "id": "G18",
+   "stage": "M",
+   "t": "Second installment falls due after the pre-site, when the crew is already committed. GBD has no list of pending installments.",
+   "ref": "M-01",
+   "theme": "money"
+  },
+  {
+   "id": "G19",
+   "stage": "X",
+   "t": "Material reaches site late (by up to 1.5 hours). No site start kit; other brands give one.",
+   "ref": "X-03",
+   "theme": "con"
+  },
+  {
+   "id": "G20",
+   "stage": "X",
+   "t": "Dispatcher has no execution SLA, so nothing says when to call. A 10-day site can run 21 days unnoticed.",
+   "ref": "X-04",
+   "theme": "see"
+  },
+  {
+   "id": "G21",
+   "stage": "X",
+   "t": "Material scans are rarely tagged to the PaintCraft site: about Rs 1.5 Cr scanned against at least Rs 50 Cr of closed sites.",
+   "ref": "",
+   "theme": "data"
+  },
+  {
+   "id": "G22",
+   "stage": "Q",
+   "t": "When to raise QC is the CA's judgment. The last 20% payment is hard to collect.",
+   "ref": "M-05",
+   "theme": "money"
+  },
+  {
+   "id": "G23",
+   "stage": "H",
+   "t": "There is no customer walkthrough or handover at closure.",
+   "ref": "H-00, H-01, H-02",
+   "theme": "cust"
+  },
+  {
+   "id": "G24",
+   "stage": "Z",
+   "t": "Opus assurance, NPS and the referral ask are not triggered by the system today.",
+   "ref": "H-00, Z-00",
+   "theme": "cust"
+  },
+  {
+   "id": "G25",
+   "stage": "Z",
+   "t": "Dealer invoices come in by OCR upload, but the GBD cannot see which dealers still owe one.",
+   "ref": "Z-04",
+   "theme": "see"
+  },
+  {
+   "id": "G26",
+   "stage": "X",
+   "t": "Contractors linked to complaints keep getting sites. No TSM rating of contractors feeds allocation.",
+   "ref": "Q-08",
+   "theme": "con"
+  }
+ ],
+ "themes": {
+  "see": {
+   "name": "Nobody can see the site",
+   "desc": "After the survey, the people who must act do not get the information."
+  },
+  "own": {
+   "name": "Nobody owns the site after payment",
+   "desc": "Hand-offs between GBD, dealer, FA and CA are loose, and the incentive stops at conversion."
+  },
+  "con": {
+   "name": "Contractor quality and capacity",
+   "desc": "The wrong contractors get sites, without a plan, and leave mid-way."
+  },
+  "money": {
+   "name": "Money is collected too late",
+   "desc": "Payments trail commitments, so sites cannot be stopped and the last 20% leaks."
+  },
+  "data": {
+   "name": "Data we cannot trust",
+   "desc": "Location, OTP and scans do not prove what really happened."
+  },
+  "cust": {
+   "name": "Customer moments missed",
+   "desc": "Key customer touchpoints are skipped at the start and at the end."
+  }
+ },
+ "themeOrder": [
+  "see",
+  "own",
+  "con",
+  "money",
+  "data",
+  "cust"
+ ],
+ "decisions": [
+  {
+   "id": "OD01",
+   "t": "Surveyor accepts or rejects the job",
+   "now": "Requirements doc is ready; held by Srikanth until all parties align.",
+   "who": "Srikanth, product",
+   "lead": false
+  },
+  {
+   "id": "OD02",
+   "t": "Check-in photo",
+   "now": "Check it, or drop it. Principle agreed: drop any validation nobody uses.",
+   "who": "Product",
+   "lead": false
+  },
+  {
+   "id": "OD03",
+   "t": "Geotag vs customer location",
+   "now": "Enforce on-site check-in, or allow offline surveys as an exception.",
+   "who": "Product, field",
+   "lead": false
+  },
+  {
+   "id": "OD04",
+   "t": "Who assigns the contractor",
+   "now": "GBD today. Confirm the rule, and whether the TSM SOM must confirm he owns the site.",
+   "who": "Field operations",
+   "lead": true
+  },
+  {
+   "id": "OD05",
+   "t": "GBD incentive milestone",
+   "now": "Move from conversion to contractor assignment, pre-site or handover.",
+   "who": "Sales leadership",
+   "lead": true
+  },
+  {
+   "id": "OD06",
+   "t": "Customer payment rules",
+   "now": "One national rule today (20-60-20). Proposed: risk-based by customer, site value and history, e.g. no cash for a retailer's first 3 sites, 100% upfront above a set site value, or 100% with refund if work does not start in 7 days.",
+   "who": "Business head, finance",
+   "lead": true
+  },
+  {
+   "id": "OD07",
+   "t": "Final installment",
+   "now": "Cut from 20% to 10%; do final cleaning only after full payment.",
+   "who": "Business head",
+   "lead": false
+  },
+  {
+   "id": "OD08",
+   "t": "When to raise QC",
+   "now": "CA judgment today. Options: planned end date from Pulse, material-scan progress, or the 20% behind-plan alert in the design.",
+   "who": "Operations",
+   "lead": false
+  },
+  {
+   "id": "OD09",
+   "t": "Contractor pool",
+   "now": "Agreed: one dynamic, performance-based pool, no fixed core tier. Open: build timeline from the 3,000 to 4,000 self sign-ups, and the entry gate (training, first 2 sites with QC).",
+   "who": "Abhishek, operations",
+   "lead": true
+  },
+  {
+   "id": "OD10",
+   "t": "Site start window",
+   "now": "No limit today. Design: start at least 2 days after pre-site, 7 suggested. Proposed: start within 7 days of payment or re-enter the funnel.",
+   "who": "Operations",
+   "lead": false
+  },
+  {
+   "id": "OD11",
+   "t": "Dispatcher scope in week one",
+   "now": "4:02 PM session: contractor assignment and site start only. 4:40 PM review: call every GBD and keep conversion. Needs one answer.",
+   "who": "Raman, Abhishek",
+   "lead": true
+  },
+  {
+   "id": "OD12",
+   "t": "Where dispatchers record updates",
+   "now": "CRM directly (fields spread across lead, opportunity, site; CRM edits do not flow back to Pulse), a Pulse login, or Excel as a stopgap.",
+   "who": "Abhishek, CC lead",
+   "lead": false
+  },
+  {
+   "id": "OD13",
+   "t": "Escalation matrix and approvals",
+   "now": "Who is escalated what, and who can approve an exception (approval matrix).",
+   "who": "Leadership",
+   "lead": false
+  },
+  {
+   "id": "OD14",
+   "t": "SLA values",
+   "now": "Fill every [X] placeholder in the incident register; one SLA per stage.",
+   "who": "Operations",
+   "lead": false
+  },
+  {
+   "id": "OD15",
+   "t": "Site score",
+   "now": "Aggregate red/amber/green score per site, with a stage-level breakdown. Open: weight critical items, or measure everything equally.",
+   "who": "Raman",
+   "lead": false
+  },
+  {
+   "id": "OD16",
+   "t": "Mapping fixes",
+   "now": "Contact center raises a ticket, ASM validates, SFA local team updates. Root cause of blank mappings still to be found.",
+   "who": "Digital, SFA team",
+   "lead": false
+  },
+  {
+   "id": "OD17",
+   "t": "Pruning supply",
+   "now": "About 1,600 dealers and 3,800 to 4,200 contractors show as onboarded; inactive ones stall leads. Pruning method open.",
+   "who": "Operations",
+   "lead": false
+  }
+ ],
+ "comms": {
+  "L": {
+   "does": "Raises interest, books a slot",
+   "told": "Not-serviceable message if out of area; nothing if serviceable",
+   "designed": "Survey booking confirmed with date and slot (WA + SMS)",
+   "field": "Contact center chases leads with no slot"
+  },
+  "S": {
+   "does": "Opens the door, shares OTP",
+   "told": "8 AM OTP. Nothing the day before",
+   "designed": "Survey complete; estimate within [X] days",
+   "field": "Surveyor: alert, 1-hour reminder. No accept or reject yet"
+  },
+  "C": {
+   "does": "Chooses colours",
+   "told": "Not walked through",
+   "designed": "Design: colour fixed before Day 1, latest Day 2",
+   "field": "Not walked through"
+  },
+  "E": {
+   "does": "Reviews and pays",
+   "told": "Estimate link and email; payment confirmation with TSM and ASM numbers",
+   "designed": "Payment received; contractor being assigned",
+   "field": "GBD: estimate on WhatsApp only. FA: nothing"
+  },
+  "A": {
+   "does": "Waits",
+   "told": "Nothing between payment and pre-site",
+   "designed": "Contractor assigned, with name and contact",
+   "field": "Contractor: \"New job assigned. Details in Opus ID+\". Today: a phone call"
+  },
+  "P": {
+   "does": "Hosts the visit",
+   "told": "A date, but not what the visit is for",
+   "designed": "Pre-site complete; work starts [date]",
+   "field": "CA, FA, contractor: date in Pulse 2.0"
+  },
+  "B": {
+   "does": "Nothing",
+   "told": "Nothing",
+   "designed": "Day before start: work begins [date], your point of contact",
+   "field": "Contractor: BOM and plan in Pulse 2.0"
+  },
+  "M": {
+   "does": "Pays 2nd and final",
+   "told": "WhatsApp reminder if unpaid",
+   "designed": "Installment due and received, per milestone",
+   "field": "Dealer: installment release"
+  },
+  "X": {
+   "does": "Lives with the site",
+   "told": "Nothing day to day",
+   "designed": "Work complete; QC requested",
+   "field": "Contractor: daily check-in. CA: every 2nd day"
+  },
+  "Q": {
+   "does": "Present for QC",
+   "told": "Nothing",
+   "designed": "QC passed; walkthrough next",
+   "field": "TQC: QC request with 48h notice"
+  },
+  "H": {
+   "does": "Walks the site, signs off",
+   "told": "Nothing (step not happening)",
+   "designed": "Thank you; warranty attached (WA + Email)",
+   "field": "CA leads; customer mandatory"
+  },
+  "Z": {
+   "does": "Asked for NPS and referral",
+   "told": "Invoice only",
+   "designed": "Closed; NPS link",
+   "field": "Contractor: settlement processed. Dealer: invoice by OCR"
+  }
+ },
+ "rules": [
+  {
+   "name": "Decided (design logs)",
+   "col": "#2E8B57",
+   "rows": [
+    {
+     "layer": "SLA",
+     "t": "Offer window to contractor: 12 hours, never overnight"
+    },
+    {
+     "layer": "SLA",
+     "t": "Time to assign: 48 hour promise to customer"
+    },
+    {
+     "layer": "SLA",
+     "t": "Start date: at least 2 days after pre-site, 7 suggested"
+    },
+    {
+     "layer": "Ops",
+     "t": "Colour fixed before Day 1, latest Day 2"
+    },
+    {
+     "layer": "SLA",
+     "t": "Behind plan alert: more than 20% behind"
+    },
+    {
+     "layer": "SLA",
+     "t": "Overrun beyond 2 days: tell dispatcher and customer"
+    },
+    {
+     "layer": "Ops",
+     "t": "QC in person by TQC on all sites"
+    },
+    {
+     "layer": "Ops",
+     "t": "Rework: more than 2 rounds goes on record"
+    },
+    {
+     "layer": "SLA",
+     "t": "Triage of issues: 48 hours"
+    },
+    {
+     "layer": "SLA",
+     "t": "Post-handover rework within 7 days"
+    },
+    {
+     "layer": "SLA",
+     "t": "Deemed acceptance: 7 days plus 2 reminders"
+    },
+    {
+     "layer": "Ops",
+     "t": "Handover: accept with snags allowed; warranty issued at acceptance"
+    },
+    {
+     "layer": "Ops",
+     "t": "Walkthrough led by CA; customer mandatory; sign-off in app or by OTP"
+    },
+    {
+     "layer": "Exc",
+     "t": "All pause requests go to the contact center, nothing automatic"
+    },
+    {
+     "layer": "Ops",
+     "t": "Contractor check-in window 08:00 to 10:00"
+    },
+    {
+     "layer": "Money",
+     "t": "Payment terms: parked to phase 2"
+    }
+   ]
+  },
+  {
+   "name": "Stated today (23 Nov)",
+   "col": "#2F6FB5",
+   "rows": [
+    {
+     "layer": "SLA",
+     "t": "Survey slot within 7 days of booking"
+    },
+    {
+     "layer": "Money",
+     "t": "Pulse checklist opens only at minimum payment (50%)"
+    },
+    {
+     "layer": "SLA",
+     "t": "QC needs 48 hours notice"
+    },
+    {
+     "layer": "Ops",
+     "t": "CA visits site every second day"
+    },
+    {
+     "layer": "SLA",
+     "t": "Survey report within 1 to 2 hours"
+    },
+    {
+     "layer": "SLA",
+     "t": "Escalate assignment after 2 to 3 days"
+    }
+   ]
+  },
+  {
+   "name": "Proposed (needs a decision)",
+   "col": "#7B5EA7",
+   "rows": [
+    {
+     "layer": "Money",
+     "t": "No cash for a retailer's first 3 sites"
+    },
+    {
+     "layer": "Money",
+     "t": "100% upfront above a set site value"
+    },
+    {
+     "layer": "SLA",
+     "t": "Site start within 7 days of payment"
+    },
+    {
+     "layer": "Ops",
+     "t": "In-person audit above Rs 5 lakh"
+    },
+    {
+     "layer": "Money",
+     "t": "Risk-based financial rules (OD06)"
+    },
+    {
+     "layer": "Ops",
+     "t": "Site score per site (OD15)"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "l1",
+   "sid": "L1",
+   "stage": "L",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Lead comes in: website, click-to-WhatsApp, call, experience store, UTech, employee",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 0
+  },
+  {
+   "id": "l1b",
+   "sid": "L1",
+   "stage": "L",
+   "lane": "Surveyor (FA / CA / DS)",
+   "p": "Surveyor",
+   "t": "Local lead entered by FA on SAS, or paint consultant on SFA",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 0
+  },
+  {
+   "id": "l2",
+   "sid": "L2",
+   "stage": "L",
+   "lane": "System and rules",
+   "p": "System",
+   "t": "Serviceability: pincode first, then address to lat-long against dealer area",
+   "s": "LIVE",
+   "g": [
+    "G01"
+   ],
+   "o": [],
+   "col": 1,
+   "page": 0
+  },
+  {
+   "id": "l2b",
+   "sid": null,
+   "stage": "L",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Gets a not-serviceable message if the check fails",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 1,
+   "page": 0
+  },
+  {
+   "id": "l3",
+   "sid": "L3",
+   "stage": "L",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Books a survey slot (within 7 days)",
+   "s": "LIVE",
+   "g": [
+    "G02"
+   ],
+   "o": [],
+   "col": 2,
+   "page": 0
+  },
+  {
+   "id": "l3b",
+   "sid": "L3",
+   "stage": "L",
+   "lane": "Contact center",
+   "p": "Contact center",
+   "t": "Calls and WhatsApps only leads that did not book a slot",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 0
+  },
+  {
+   "id": "s1",
+   "sid": "S1",
+   "stage": "S",
+   "lane": "System and rules",
+   "p": "System",
+   "t": "Allocation rule assigns FA, CA or dedicated surveyor (distance, type, capacity)",
+   "s": "LIVE",
+   "g": [
+    "G03"
+   ],
+   "o": [
+    "OD01"
+   ],
+   "col": 3,
+   "page": 0
+  },
+  {
+   "id": "s1b",
+   "sid": "S1",
+   "stage": "S",
+   "lane": "Surveyor (FA / CA / DS)",
+   "p": "Surveyor",
+   "t": "Gets the survey in SAS and CRM, plus a WhatsApp alert",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 3,
+   "page": 0
+  },
+  {
+   "id": "d1",
+   "sid": null,
+   "stage": "S",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Day before: confirm the slot with customer and surveyor",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 3,
+   "page": 0
+  },
+  {
+   "id": "s2",
+   "sid": "S2",
+   "stage": "S",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "8 AM: WhatsApp and SMS with the survey OTP",
+   "s": "LIVE",
+   "g": [
+    "G04"
+   ],
+   "o": [],
+   "col": 4,
+   "page": 0
+  },
+  {
+   "id": "s2b",
+   "sid": "S2",
+   "stage": "S",
+   "lane": "Surveyor (FA / CA / DS)",
+   "p": "Surveyor",
+   "t": "1 hour before: WhatsApp reminder with distance to site",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 4,
+   "page": 0
+  },
+  {
+   "id": "d2",
+   "sid": null,
+   "stage": "S",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Morning: is the surveyor going?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 4,
+   "page": 0
+  },
+  {
+   "id": "s3",
+   "sid": "S3",
+   "stage": "S",
+   "lane": "Surveyor (FA / CA / DS)",
+   "p": "Surveyor",
+   "t": "Checks in on SAS with photo and geotag, then enters the customer OTP",
+   "s": "LIVE",
+   "g": [
+    "G05"
+   ],
+   "o": [
+    "OD02",
+    "OD03"
+   ],
+   "col": 5,
+   "page": 0
+  },
+  {
+   "id": "s3b",
+   "sid": "S3",
+   "stage": "S",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Shares the OTP to start the survey",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 5,
+   "page": 0
+  },
+  {
+   "id": "s4",
+   "sid": "S4",
+   "stage": "S",
+   "lane": "Surveyor (FA / CA / DS)",
+   "p": "Surveyor",
+   "t": "Measures, then picks Economy, Premium or Luxury (system recommends)",
+   "s": "LIVE",
+   "g": [
+    "G06"
+   ],
+   "o": [],
+   "col": 6,
+   "page": 0
+  },
+  {
+   "id": "s5",
+   "sid": "S5",
+   "stage": "S",
+   "lane": "System and rules",
+   "p": "System",
+   "t": "Survey saved in CRM; joins the pending-estimate queue",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 7,
+   "page": 0
+  },
+  {
+   "id": "d3",
+   "sid": null,
+   "stage": "S",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "No report within 1 to 2 hours: chase the surveyor, then ask the customer how it went",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 7,
+   "page": 0
+  },
+  {
+   "id": "c1",
+   "sid": "C1",
+   "stage": "C",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Chooses colours and finishes. Design: by Day 1, latest Day 2",
+   "s": "NR",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 1
+  },
+  {
+   "id": "e1",
+   "sid": "E1",
+   "stage": "E",
+   "lane": "Contact center",
+   "p": "Contact center",
+   "t": "Builds the estimate from the queue (12 to 15 advisors)",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 1,
+   "page": 1
+  },
+  {
+   "id": "e2",
+   "sid": "E2",
+   "stage": "E",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Gets the estimate as a WhatsApp link and by email",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 1
+  },
+  {
+   "id": "e2b",
+   "sid": "E2",
+   "stage": "E",
+   "lane": "TSM GBD / FA",
+   "p": "TSM GBD",
+   "t": "GBD gets it on WhatsApp only. FA is not sent it",
+   "s": "LIVE",
+   "g": [
+    "G07"
+   ],
+   "o": [],
+   "col": 2,
+   "page": 1
+  },
+  {
+   "id": "e3",
+   "sid": "E3",
+   "stage": "E",
+   "lane": "Contact center",
+   "p": "Contact center",
+   "t": "Walkthrough call; if connected, emails TSM and ASM",
+   "s": "LIVE",
+   "g": [
+    "G08"
+   ],
+   "o": [],
+   "col": 3,
+   "page": 1
+  },
+  {
+   "id": "e3b",
+   "sid": "E3",
+   "stage": "E",
+   "lane": "TSM GBD / FA",
+   "p": "TSM GBD",
+   "t": "GBD forwards the estimate to the FA by hand",
+   "s": "MANUAL",
+   "g": [],
+   "o": [],
+   "col": 3,
+   "page": 1
+  },
+  {
+   "id": "e4",
+   "sid": "E4",
+   "stage": "E",
+   "lane": "TSM GBD / FA",
+   "p": "TSM GBD",
+   "t": "GBD or FA calls the customer and follows up open quotes",
+   "s": "MANUAL",
+   "g": [
+    "G09"
+   ],
+   "o": [
+    "OD05"
+   ],
+   "col": 4,
+   "page": 1
+  },
+  {
+   "id": "d4",
+   "sid": null,
+   "stage": "E",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Daily GBD call: status of every open estimate (scope: see OD11)",
+   "s": "PROP",
+   "g": [],
+   "o": [
+    "OD11"
+   ],
+   "col": 4,
+   "page": 1
+  },
+  {
+   "id": "e5",
+   "sid": "E5",
+   "stage": "E",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Pays first installment: online, cash via retailer, NEFT or EMI",
+   "s": "LIVE",
+   "g": [
+    "G10"
+   ],
+   "o": [
+    "OD06"
+   ],
+   "col": 5,
+   "page": 1
+  },
+  {
+   "id": "e5b",
+   "sid": "E5",
+   "stage": "E",
+   "lane": "System and rules",
+   "p": "System",
+   "t": "Confirmation to customer with TSM and ASM numbers; WhatsApp to GBD and ASM",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 5,
+   "page": 1
+  },
+  {
+   "id": "a1",
+   "sid": "A1",
+   "stage": "A",
+   "lane": "System (CRM / Pulse)",
+   "p": "System",
+   "t": "WhatsApp bot sends the GBD the assign-contractor link",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 2
+  },
+  {
+   "id": "a2",
+   "sid": "A2",
+   "stage": "A",
+   "lane": "TSM GBD",
+   "p": "TSM GBD",
+   "t": "GBD calls the dealer to allocate the site",
+   "s": "MANUAL",
+   "g": [
+    "G14"
+   ],
+   "o": [],
+   "col": 1,
+   "page": 2
+  },
+  {
+   "id": "a2b",
+   "sid": "A2",
+   "stage": "A",
+   "lane": "Dealer",
+   "p": "Dealer",
+   "t": "Dealer accepts the site and names a contractor",
+   "s": "MANUAL",
+   "g": [
+    "G11",
+    "G13"
+   ],
+   "o": [],
+   "col": 2,
+   "page": 2
+  },
+  {
+   "id": "a3",
+   "sid": "A3",
+   "stage": "A",
+   "lane": "TSM GBD",
+   "p": "TSM GBD",
+   "t": "GBD assigns in the portal: recommended contractor first; a reason is needed to pick another",
+   "s": "LIVE",
+   "g": [
+    "G12"
+   ],
+   "o": [
+    "OD04"
+   ],
+   "col": 3,
+   "page": 2
+  },
+  {
+   "id": "d5",
+   "sid": null,
+   "stage": "A",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Assigned? Chase on day 1, escalate at 2 to 3 days. Confirm the TSM SOM owns the site",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 3,
+   "page": 2
+  },
+  {
+   "id": "a4",
+   "sid": "A4",
+   "stage": "A",
+   "lane": "Contractor",
+   "p": "Contractor",
+   "t": "Told by phone (Pulse 1.0) or in the app (Pulse 2.0); site should reach his Opus ID",
+   "s": "P2",
+   "g": [
+    "G15"
+   ],
+   "o": [],
+   "col": 4,
+   "page": 2
+  },
+  {
+   "id": "p1",
+   "sid": "P1",
+   "stage": "P",
+   "lane": "CA and FA",
+   "p": "CA",
+   "t": "CA fixes the pre-site date in Pulse 2.0",
+   "s": "P2",
+   "g": [],
+   "o": [
+    "OD10"
+   ],
+   "col": 5,
+   "page": 2
+  },
+  {
+   "id": "p1b",
+   "sid": "P1",
+   "stage": "P",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Told a date only, not what the visit is for",
+   "s": "GAP",
+   "g": [
+    "G16"
+   ],
+   "o": [],
+   "col": 5,
+   "page": 2
+  },
+  {
+   "id": "d6",
+   "sid": null,
+   "stage": "P",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Pre-site fixed? Customer, CA, FA and contractor all informed?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 5,
+   "page": 2
+  },
+  {
+   "id": "p2",
+   "sid": "P2",
+   "stage": "P",
+   "lane": "CA and FA",
+   "p": "CA",
+   "t": "Pre-site visit: CA, FA and contractor check scope; Day 1 date and crew size fixed",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 6,
+   "page": 2
+  },
+  {
+   "id": "p2b",
+   "sid": "P2",
+   "stage": "P",
+   "lane": "Contractor",
+   "p": "Contractor",
+   "t": "Attends; can decline if the site is not as described",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 6,
+   "page": 2
+  },
+  {
+   "id": "b1",
+   "sid": "B1",
+   "stage": "B",
+   "lane": "CA and FA",
+   "p": "CA",
+   "t": "BOM handed over; project plan recorded in Pulse 2.0",
+   "s": "P2",
+   "g": [
+    "G17"
+   ],
+   "o": [],
+   "col": 7,
+   "page": 2
+  },
+  {
+   "id": "d7",
+   "sid": null,
+   "stage": "B",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Is Pulse updated? Is Day 1 fixed?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 7,
+   "page": 2
+  },
+  {
+   "id": "m1",
+   "sid": "M1",
+   "stage": "M",
+   "lane": "System (Pulse)",
+   "p": "System",
+   "t": "WhatsApp reminder if 2nd installment is unpaid. Pulse checklist opens only at minimum payment (50%)",
+   "s": "LIVE",
+   "g": [
+    "G18"
+   ],
+   "o": [],
+   "col": 0,
+   "page": 3
+  },
+  {
+   "id": "m1b",
+   "sid": "M1",
+   "stage": "M",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Pays the 2nd installment",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 3
+  },
+  {
+   "id": "x1",
+   "sid": "X1",
+   "stage": "X",
+   "lane": "Dealer",
+   "p": "Dealer",
+   "t": "Day 0: material reaches site, about 9 AM",
+   "s": "MANUAL",
+   "g": [
+    "G19"
+   ],
+   "o": [],
+   "col": 1,
+   "page": 3
+  },
+  {
+   "id": "x2",
+   "sid": "X2",
+   "stage": "X",
+   "lane": "Contractor",
+   "p": "Contractor",
+   "t": "Day 1: contractor checks in on Pulse 2.0",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 3
+  },
+  {
+   "id": "d8",
+   "sid": null,
+   "stage": "X",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Did the site start on Day 1?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 3
+  },
+  {
+   "id": "x3",
+   "sid": "X3",
+   "stage": "X",
+   "lane": "Contractor",
+   "p": "Contractor",
+   "t": "Daily check-in and check-out, crew, work done, material scans",
+   "s": "P2",
+   "g": [
+    "G21",
+    "G26"
+   ],
+   "o": [],
+   "col": 3,
+   "page": 3
+  },
+  {
+   "id": "x4",
+   "sid": "X4",
+   "stage": "X",
+   "lane": "CA",
+   "p": "CA",
+   "t": "CA visits every second day",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 4,
+   "page": 3
+  },
+  {
+   "id": "d9",
+   "sid": null,
+   "stage": "X",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Past the planned end date? Ask why, and ask for Pulse to be updated",
+   "s": "PROP",
+   "g": [
+    "G20"
+   ],
+   "o": [],
+   "col": 4,
+   "page": 3
+  },
+  {
+   "id": "q1",
+   "sid": "Q1",
+   "stage": "Q",
+   "lane": "CA",
+   "p": "CA",
+   "t": "CA raises QC about 2 days before finish",
+   "s": "P2",
+   "g": [
+    "G22"
+   ],
+   "o": [
+    "OD08"
+   ],
+   "col": 5,
+   "page": 3
+  },
+  {
+   "id": "q1b",
+   "sid": "Q1",
+   "stage": "Q",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Pays the final installment; QC stays locked until paid",
+   "s": "LIVE",
+   "g": [],
+   "o": [
+    "OD07"
+   ],
+   "col": 5,
+   "page": 3
+  },
+  {
+   "id": "q2",
+   "sid": "Q2",
+   "stage": "Q",
+   "lane": "TQC",
+   "p": "TQC",
+   "t": "TQC visits within 48 hours and checks the work",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 6,
+   "page": 3
+  },
+  {
+   "id": "d10",
+   "sid": null,
+   "stage": "Q",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "QC raised on time? QC done?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 6,
+   "page": 3
+  },
+  {
+   "id": "q3",
+   "sid": "Q3",
+   "stage": "Q",
+   "lane": "Contractor",
+   "p": "Contractor",
+   "t": "If QC fails: rework, then TQC checks again",
+   "s": "P2",
+   "g": [],
+   "o": [],
+   "col": 7,
+   "page": 3
+  },
+  {
+   "id": "h1",
+   "sid": "H1",
+   "stage": "H",
+   "lane": "CA",
+   "p": "CA",
+   "t": "Walkthrough and handover with the customer",
+   "s": "GAP",
+   "g": [
+    "G23"
+   ],
+   "o": [],
+   "col": 0,
+   "page": 4
+  },
+  {
+   "id": "h1b",
+   "sid": "H1",
+   "stage": "H",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Signs off (design: in the app or by OTP; accept with snags allowed)",
+   "s": "GAP",
+   "g": [],
+   "o": [],
+   "col": 0,
+   "page": 4
+  },
+  {
+   "id": "z1",
+   "sid": "Z1",
+   "stage": "Z",
+   "lane": "CA",
+   "p": "CA",
+   "t": "Marks the site closed in Pulse",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 1,
+   "page": 4
+  },
+  {
+   "id": "z2",
+   "sid": "Z2",
+   "stage": "Z",
+   "lane": "System (CRM / Pulse)",
+   "p": "System",
+   "t": "Invoice to customer (automatic); 3rd dealer installment released",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 4
+  },
+  {
+   "id": "d11",
+   "sid": null,
+   "stage": "Z",
+   "lane": "Dispatcher (proposed)",
+   "p": "Dispatcher",
+   "t": "Closed? Has the dealer raised the invoice?",
+   "s": "PROP",
+   "g": [],
+   "o": [],
+   "col": 2,
+   "page": 4
+  },
+  {
+   "id": "z3",
+   "sid": "Z3",
+   "stage": "Z",
+   "lane": "Customer",
+   "p": "Customer",
+   "t": "Opus assurance, NPS and referral ask",
+   "s": "GAP",
+   "g": [
+    "G24"
+   ],
+   "o": [],
+   "col": 3,
+   "page": 4
+  },
+  {
+   "id": "z4",
+   "sid": "Z4",
+   "stage": "Z",
+   "lane": "Dealer",
+   "p": "Dealer",
+   "t": "Raises invoice by OCR upload (dealer must act)",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 3,
+   "page": 4
+  },
+  {
+   "id": "z4b",
+   "sid": "Z4",
+   "stage": "Z",
+   "lane": "TSM GBD",
+   "p": "TSM GBD",
+   "t": "Follows up dealers with pending invoices, without a list",
+   "s": "MANUAL",
+   "g": [
+    "G25"
+   ],
+   "o": [],
+   "col": 4,
+   "page": 4
+  },
+  {
+   "id": "z5",
+   "sid": "Z5",
+   "stage": "Z",
+   "lane": "Finance",
+   "p": "Finance",
+   "t": "Dealer payout closed (balance 20%)",
+   "s": "LIVE",
+   "g": [],
+   "o": [],
+   "col": 5,
+   "page": 4
+  }
+ ],
+ "wcodes": 6,
+ "meta": {
+  "title": "PaintCraft end-to-end flow",
+  "subtitle": "How a PaintCraft site moves from lead to closure, who acts at each step, and where it breaks today.",
+  "source": "23 Nov 2026 walkthrough sessions; Srikanth design handoff (8 Aug); Sarab contractor flows v2; Ritika contractor study",
+  "status": "Draft for discussion, 23 Nov 2026. About 70% complete by design: boxes with unanswered detail are expected.",
+  "headline": "PaintCraft converts well. Then it loses control of the site."
+ },
+ "status": {
+  "LIVE": {
+   "label": "In system today",
+   "long": "Works in a system today",
+   "edge": "#2E8B57",
+   "tint": "#EAF5EE"
+  },
+  "MANUAL": {
+   "label": "By phone, not recorded",
+   "long": "Happens, but by phone or WhatsApp, with no record",
+   "edge": "#B7791F",
+   "tint": "#FDF4E3"
+  },
+  "P2": {
+   "label": "Pulse 2.0 (rolling out)",
+   "long": "Built into Pulse 2.0, now rolling out",
+   "edge": "#2F6FB5",
+   "tint": "#E8F0FA"
+  },
+  "GAP": {
+   "label": "Not happening today",
+   "long": "Supposed to happen, does not happen today",
+   "edge": "#C0392B",
+   "tint": "#FBEAE8"
+  },
+  "NR": {
+   "label": "Not reviewed on 23 Nov",
+   "long": "In the design, not walked through on 23 Nov",
+   "edge": "#8A94A3",
+   "tint": "#F1F2F4"
+  },
+  "PROP": {
+   "label": "Proposed dispatcher call",
+   "long": "New: a call the contact center would make (dashed border)",
+   "edge": "#7B5EA7",
+   "tint": "#F4F0FA"
+  }
+ },
+ "stageColors": {
+  "L": "#14365C",
+  "S": "#1F5F8B",
+  "C": "#5B6B7F",
+  "E": "#0F8B8D",
+  "A": "#B7791F",
+  "P": "#C77D1A",
+  "B": "#A0661A",
+  "X": "#6C5B9E",
+  "M": "#7D4E8F",
+  "Q": "#3C6E47",
+  "H": "#2E7D6B",
+  "Z": "#2F4F4F"
+ },
+ "journeyOrder": [
+  "L",
+  "S",
+  "C",
+  "E",
+  "A",
+  "P",
+  "B",
+  "M",
+  "X",
+  "Q",
+  "H",
+  "Z"
+ ],
+ "personas": [
+  {
+   "id": "Customer",
+   "desc": "The homeowner who buys the paint job"
+  },
+  {
+   "id": "Contact center",
+   "desc": "Birla Opus contact center advisors"
+  },
+  {
+   "id": "Surveyor",
+   "desc": "FA, CA or dedicated surveyor who measures the site"
+  },
+  {
+   "id": "TSM GBD",
+   "desc": "Field sales (TSM GBD) who owns the dealer and the conversion"
+  },
+  {
+   "id": "Dealer",
+   "desc": "Retailer who takes the site and names a contractor"
+  },
+  {
+   "id": "Contractor",
+   "desc": "Painting contractor and crew"
+  },
+  {
+   "id": "CA",
+   "desc": "Customer associate who runs the site after the contractor starts"
+  },
+  {
+   "id": "TQC",
+   "desc": "Team that does the quality check on site"
+  },
+  {
+   "id": "Finance",
+   "desc": "Closes dealer payouts"
+  },
+  {
+   "id": "System",
+   "desc": "CRM, SAS, Pulse and WhatsApp automation"
+  },
+  {
+   "id": "Dispatcher",
+   "desc": "Proposed: contact center person who calls the field every day"
+  }
+ ],
+ "kpis": [
+  {
+   "v": "~10,000",
+   "l": "estimates a month (Oct)"
+  },
+  {
+   "v": "~1,500",
+   "l": "sites a month"
+  },
+  {
+   "v": "<10%",
+   "l": "of TSMs reply to the site WhatsApp"
+  },
+  {
+   "v": "886 of 9,700",
+   "l": "sites reached the contractor's Opus ID"
+  },
+  {
+   "v": "40%+",
+   "l": "of assigned contractors are new and outside the pool"
+  },
+  {
+   "v": "Rs 10 Cr vs Rs 2 Cr",
+   "l": "counted as sales vs actually collected"
+  }
+ ],
+ "startsNow": [
+  "Dispatcher pilot from 26 Nov inside the contact center: one call a day per GBD and SOM on every open site, logged, with a daily summary to leadership.",
+  "Every stage gets an owner: Estimation Bharath, Assignment to Quality Ritika, Closure Shubham. Lead and Survey likely Heet (to confirm).",
+  "Use the existing stage names and incident codes (L to Z, 116 codes) from Srikanth's design so field, IT and the contact center speak one language.",
+  "Write the rule book in four layers: money, SLAs, operations, and exceptions with an approval matrix."
+ ],
+ "contractors": {
+  "funnel": [
+   {
+    "v": "~3,800",
+    "l": "in the system"
+   },
+   {
+    "v": "~2,200",
+    "l": "ever worked with"
+   },
+   {
+    "v": "~1,300",
+    "l": "did more than 2 sites"
+   },
+   {
+    "v": "200 to 300",
+    "l": "did more than 5 sites"
+   }
+  ],
+  "facts": [
+   "40%+ of contractors assigned to sites are new and outside the pool.",
+   "900 contractors were created in April; about 300 are in a CML.",
+   "3,000 to 4,000 self sign-ups. About 1,600 dealers and 4,200 contractors show as onboarded."
+  ],
+  "study": {
+   "rows": [
+    [
+     "Universe",
+     "1,507",
+     "225"
+    ],
+    [
+     "Connected",
+     "862",
+     "129"
+    ],
+    [
+     "Completed (43%)",
+     "373",
+     "55"
+    ],
+    [
+     "Top-2-box satisfaction",
+     "92.5%",
+     "96.4%"
+    ]
+   ],
+   "themes": [
+    [
+     "Allocation",
+     83
+    ],
+    [
+     "Payment delays",
+     68
+    ],
+    [
+     "Rates",
+     38
+    ],
+    [
+     "Support",
+     33
+    ],
+    [
+     "Material",
+     28
+    ],
+    [
+     "Onboarding",
+     27
+    ]
+   ],
+   "notes": [
+    "Who gave them the site: dealer 40.2%, Birla Opus employee 31.1%, direct 26.5%.",
+    "27.6% of Set A say they were not trained enough. 89.1% of Set B have referred others."
+   ]
+  },
+  "decided": [
+   "A dynamic pool, not a fixed list.",
+   "A new contractor's first 2 sites are QC-accompanied; then a verified flag and automated allocation.",
+   "Block contractors linked to complaints; the TSM rates the contractor."
+  ],
+  "open": [
+   "OD09",
+   "OD17"
+  ],
+  "blocker": "The contractor payout plan is not decided."
+ },
+ "dispatcher": {
+  "start": "26 Nov 2026",
+  "note": "Proposed. The dispatcher has no app: they act in Salesforce (18 dispatcher capabilities in Srikanth's requirements).",
+  "capacity": [
+   {
+    "v": "10 min",
+    "l": "per call"
+   },
+   {
+    "v": "30 of 48",
+    "l": "calls connect a day"
+   },
+   {
+    "v": "180 + 230",
+    "l": "GBDs + SOMs to call"
+   },
+   {
+    "v": "~9 to 10",
+    "l": "dispatchers needed"
+   }
+  ],
+  "rules": [
+   "One call per GBD or SOM a day, covering all their open sites, not one call per site.",
+   "An escalation matrix: who the dispatcher escalates to, and when.",
+   "A daily summary to leadership.",
+   "Confirm the TSM SOM actually owns the site.",
+   "Push the field to update the system; the dispatcher does not replace it.",
+   "Mapping problems are raised as a ticket, not fixed by hand.",
+   "Existing dispatcher view: reassign the person or the time; access by position."
+  ],
+  "open": [
+   "OD11",
+   "OD12",
+   "OD13"
+  ]
+ },
+ "deeperLinks": {
+  "S1": "Survey allocation logic (distance, surveyor type, capacity)",
+  "A3": "Contractor recommendation logic",
+  "E5": "Customer payment rules",
+  "Q1": "When to raise QC",
+  "M1": "Installment schedule",
+  "Z5": "Dealer payout rules"
+ },
+ "toConfirm": [
+  "Lead and Survey owner (Heet, to confirm)",
+  "Owners of C, M and H (not named on 23 Nov)",
+  "Grouping of the 26 gaps into 6 problems"
+ ]
+}

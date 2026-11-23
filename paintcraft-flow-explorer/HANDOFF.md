@@ -131,7 +131,11 @@ Content changes happen only in `src/data/paintcraft.json`. Components never hard
 6. Free hosting on Vercel from a private repo, with access limited to Birla Opus users if possible.
 
 ## 10. Deploy notes
-See the changelog below for the current deploy state and URL.
+- Live: https://paintcraft-flow-explorer.vercel.app (Vercel free tier, team "Heet's projects", project `paintcraft-flow-explorer`).
+- Source: GitHub `heetsanghvvii/Claude-Code-Experiments`, branch `claude/new-session-zyrunm`, root directory `paintcraft-flow-explorer`. Build `npm run build`, output `dist`. Pushes to the branch redeploy.
+- Served with `X-Robots-Tag: noindex, nofollow` (vercel.json) plus the noindex meta.
+- WARNING: the GitHub repo is PUBLIC today. The brief says private. Heet: GitHub repo Settings, Danger Zone, Change visibility, Private.
+- The URL is open to anyone with the link. To restrict: Vercel project Settings, Deployment Protection, Vercel Authentication (free, limits to the Vercel team).
 
 ## Changelog
 - Phase 1: scaffold, verbatim data, types, selectors, validate script, 13 selector tests, CLAUDE.md.
@@ -140,4 +144,5 @@ See the changelog below for the current deploy state and URL.
 - Phase 4: design pass: transit line with M branch above X, card polish, checked at 390, 1024 and 1440px.
 - Phase 5: engine cutaway.
 - Phase 6: presentation mode, 21 frames, rehearsed with Playwright.
+- Phase 7: deployed to Vercel from the existing repo (new private repo not possible from this session).
 - Phase 8: demo check script passes; "Demo ready".

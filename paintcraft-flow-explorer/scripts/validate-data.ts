@@ -38,7 +38,7 @@ for (const g of d.gaps) {
   check(usedGaps.has(g.id) || sideText.includes(g.id), `gap ${g.id} appears in a step or in contractors/dispatcher`);
 }
 for (const id of [...d.contractors.open, ...d.dispatcher.open]) check(decIds.has(id), `side decision ${id} exists`);
-check(!/[–—]/.test(text), 'no em or en dash in the JSON');
+check(!/[\u2013\u2014]/.test(text), 'no em or en dash in the JSON');
 
 if (fails.length) {
   console.error(`\n${fails.length} check(s) failed.`);

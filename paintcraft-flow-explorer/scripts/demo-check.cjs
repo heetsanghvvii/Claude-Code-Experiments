@@ -17,7 +17,7 @@ const FOOT = 'PaintCraft end-to-end flow | Birla Opus CX | Draft for discussion,
       const r = await page.evaluate((foot) => ({
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         footer: document.body.innerText.includes(foot),
-        dash: /[–—]/.test(document.body.innerText),
+        dash: /[\u2013\u2014]/.test(document.body.innerText),
       }), FOOT);
       if (r.overflow > 0) errors.push(`${w} ${label}: overflow ${r.overflow}px`);
       if (!r.footer) errors.push(`${w} ${label}: footer missing`);

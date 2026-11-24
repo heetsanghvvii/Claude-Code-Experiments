@@ -91,3 +91,12 @@ describe('role one liner', () => {
     expect(roleOneLiner('Finance')).toBe('You act in 1 step across Closure and settlement.');
   });
 });
+
+describe('guide', () => {
+  it('leaves out steps listed in guide.json', () => {
+    const ids = orderedSteps().map((s) => s.id);
+    expect(ids).not.toContain('p1b');
+    expect(ids).not.toContain('e2b');
+    expect(ids).toContain('p1');
+  });
+});

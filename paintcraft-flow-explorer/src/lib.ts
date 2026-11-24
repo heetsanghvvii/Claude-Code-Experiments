@@ -17,7 +17,7 @@ export function writeStore(key: string, value: string | null): void {
   }
 }
 
-export const KEYS = { role: 'pc.role', issues: 'pc.issues' };
+export const KEYS = { role: 'pc.role' };
 
 export interface Route {
   name: string;
@@ -99,4 +99,33 @@ export function useMediaQuery(q: string): boolean {
 
 export function cx(...c: (string | false | null | undefined)[]): string {
   return c.filter(Boolean).join(' ');
+}
+
+/** Horizontal swipe on touch screens. Ignores mostly vertical drags so page scroll keeps working. */
+export function useSwipe(ref: { current: HTMLElement | null }, onLeft: () => void, onRight: () => void): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let x0 = 0;
+    let y0 = 0;
+    let t0 = 0;
+    const start = (e: TouchEvent) => {
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      t0 = Date.now();
+    };
+    const end = (e: TouchEvent) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Date.now() - t0 > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (dx < 0) onLeft();
+      else onRight();
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', end, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchend', end);
+    };
+  }, [ref, onLeft, onRight]);
 }

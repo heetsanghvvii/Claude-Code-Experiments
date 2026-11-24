@@ -1,42 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Collapsible, SidBadge, StageDot, StatusLabel } from '../components/Bits';
-import { TagList } from '../components/Tag';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Collapsible, StageDot, personaName, plainText } from '../components/Bits';
+import Icon from '../components/Icons';
 import { useApp } from '../context';
-import {
-  CUSTOMER_FACING,
-  data,
-  gapsForPersona,
-  neighbours,
-  roleOneLiner,
-  stageByKey,
-  stagesForPersona,
-  stepsForPersona,
-} from '../data/selectors';
+import { CUSTOMER_FACING, data, neighbours, stageByKey, stagesForPersona, stepsForPersona } from '../data/selectors';
 import type { Persona, StageKey, Step } from '../data/types';
-import { cx } from '../lib';
+import { buildHash, cx, useSwipe } from '../lib';
 
-/** Level 1 hides process IDs that the data embeds in step text, e.g. "(scope: see OD11)". */
-export function plainText(t: string): string {
-  return t.replace(/\s*\((?:[^()]*?)\b(?:OD|G)\d\d\)/g, '').trim();
-}
-
-function personaName(p: string) {
-  return p === 'System' ? 'System (automatic)' : p;
-}
-
-function Neighbour({ label, steps, empty, issues }: { label: string; steps: Step[]; empty: string; issues: boolean }) {
+function Neighbour({ label, steps, empty, tone }: { label: string; steps: Step[]; empty: string; tone: 'before' | 'with' | 'after' }) {
   return (
-    <div>
-      <div className="eyebrow mb-1.5">{label}</div>
+    <div className="relative pl-6">
+      <span aria-hidden className={cx('absolute left-0 top-[5px] h-3 w-3 rounded-full border-2', tone === 'with' ? 'border-teal bg-teal' : 'border-navy/40 bg-white')} />
+      <div className="text-[13px] font-semibold text-muted">{label}</div>
       {steps.length === 0 ? (
-        <p className="text-[15px] text-muted">{empty}</p>
+        <p className="mt-0.5 text-[15px] text-muted">{empty}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="mt-0.5 space-y-1.5">
           {steps.map((s) => (
             <li key={s.id} className="text-[15px] leading-snug">
               <span className="font-semibold text-navy">{personaName(s.p)}</span>
               <span className="text-muted">: </span>
-              <span className="text-ink">{issues ? s.t : plainText(s.t)}</span>
+              <span className="text-ink">{plainText(s.t)}</span>
             </li>
           ))}
         </ul>
@@ -45,48 +28,43 @@ function Neighbour({ label, steps, empty, issues }: { label: string; steps: Step
   );
 }
 
-function RoleStep({ step, open, onToggle, issues }: { step: Step; open: boolean; onToggle: () => void; issues: boolean }) {
+/** Before, with and after, drawn as a short vertical hand-off line. */
+function HandOff({ step }: { step: Step }) {
   const { openDeeper } = useApp();
   const n = useMemo(() => neighbours(step.id), [step.id]);
   const deeper = step.sid ? data.deeperLinks[step.sid] : undefined;
-  const st = data.status[step.s];
-  const panelId = `rs-${step.id}`;
   return (
-    <li id={`step-${step.id}`} className="relative scroll-mt-24 pl-8">
-      <span aria-hidden className="absolute left-[7px] top-[22px] h-3 w-3 rounded-full border-2 border-white" style={{ background: data.stageColors[step.stage], boxShadow: `0 0 0 2px ${data.stageColors[step.stage]}` }} />
-      <div className={cx('rounded-xl border bg-white transition-shadow', open ? 'border-navy/30 shadow-[0_8px_24px_rgba(20,54,92,0.10)]' : 'border-line')}>
-        <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className="flex w-full items-start gap-3 rounded-xl px-4 py-3.5 text-left">
-          <span className="flex-1">
-            {issues && (
-              <span className="mb-1.5 flex flex-wrap items-center gap-2">
-                <SidBadge sid={step.sid} />
-              </span>
-            )}
-            <span className="block text-[17px] font-medium leading-snug text-ink">{issues ? step.t : plainText(step.t)}</span>
-          </span>
-          <span aria-hidden className={cx('mt-1 text-[18px] leading-none text-teal transition-transform', open && 'rotate-90')}>
-            ›
-          </span>
+    <div className="space-y-4">
+      <div className="relative space-y-4">
+        <span aria-hidden className="absolute bottom-2 left-[5px] top-2 w-[2px] bg-line" />
+        <Neighbour label="Before you" tone="before" steps={n.before} empty="This is where the journey starts." />
+        <Neighbour label="With you" tone="with" steps={n.withYou} empty="No one else acts in this step." />
+        <Neighbour label="After you" tone="after" steps={n.after} empty="This is the end of the journey." />
+      </div>
+      {deeper && step.sid && (
+        <button type="button" onClick={() => openDeeper(step.sid!)} className="tap flex w-full items-center justify-between gap-3 rounded-lg border border-teal px-4 py-2 text-left text-[15px] font-semibold text-teal transition-colors duration-150 hover:bg-teal hover:text-white">
+          Go deeper: {deeper}
+          <Icon name="chevron-right" size={18} />
         </button>
-        {issues && (
-          <div className="-mt-1 space-y-2 px-4 pb-3.5">
-            {(step.g.length > 0 || step.o.length > 0) && <TagList ids={[...step.g, ...step.o]} />}
-            <div>
-              <StatusLabel s={step.s} />
-              <span className="sr-only">: {st.long}</span>
-            </div>
-          </div>
-        )}
+      )}
+    </div>
+  );
+}
+
+function RoleStep({ step, open, onToggle }: { step: Step; open: boolean; onToggle: () => void }) {
+  const panelId = `rs-${step.id}`;
+  const c = data.stageColors[step.stage];
+  return (
+    <li id={`step-${step.id}`} className="relative scroll-mt-32 pl-8">
+      <span aria-hidden className="absolute left-[7px] top-[21px] h-3 w-3 rounded-full border-2 border-white" style={{ background: c, boxShadow: `0 0 0 2px ${c}` }} />
+      <div className={cx('rounded-xl border bg-white transition-[border-color,box-shadow] duration-200', open ? 'border-navy/25 shadow-[0_8px_24px_rgba(20,54,92,0.10)]' : 'border-line hover:border-navy/25')}>
+        <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className="flex w-full items-start gap-3 rounded-xl px-4 py-3.5 text-left">
+          <span className="flex-1 text-[17px] font-medium leading-snug text-ink">{plainText(step.t)}</span>
+          <Icon name="chevron-down" size={20} className={cx('mt-0.5 shrink-0 text-teal transition-transform duration-200', open && 'rotate-180')} />
+        </button>
         {open && (
-          <div id={panelId} className="space-y-4 border-t border-line px-4 py-4">
-            <Neighbour label="Before you" issues={issues} steps={n.before} empty="This is where the journey starts." />
-            <Neighbour label="With you" issues={issues} steps={n.withYou} empty="No one else acts in this step." />
-            <Neighbour label="After you" issues={issues} steps={n.after} empty="This is the end of the journey." />
-            {deeper && step.sid && (
-              <button type="button" onClick={() => openDeeper(step.sid!)} className="tap w-full rounded-lg border-2 border-teal px-4 py-2 text-left text-[15px] font-semibold text-teal hover:bg-teal hover:text-white">
-                Go deeper: {deeper}
-              </button>
-            )}
+          <div id={panelId} className="reveal border-t border-line px-4 py-4">
+            <HandOff step={step} />
           </div>
         )}
       </div>
@@ -94,19 +72,166 @@ function RoleStep({ step, open, onToggle, issues }: { step: Step; open: boolean;
   );
 }
 
-export default function RolePage({ persona, openParam, issuesParam }: { persona: Persona; openParam: string | null; issuesParam: string | null }) {
-  const app = useApp();
-  const issues = issuesParam === '1' ? true : issuesParam === '0' ? false : app.issues;
+/** Sticky row of the role's stages. Tapping jumps; the current stage follows the scroll. */
+function StageStrip({ stages, current, counts, onPick }: { stages: StageKey[]; current: StageKey | null; counts: Record<string, number>; onPick: (k: StageKey) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!current || !row.current) return;
+    const el = row.current.querySelector<HTMLElement>(`[data-k="${current}"]`);
+    if (!el) return;
+    const r = row.current;
+    r.scrollTo({ left: el.offsetLeft - r.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' });
+  }, [current]);
+  return (
+    <div className="sticky top-14 z-30 -mx-4 border-b border-line bg-white/95 backdrop-blur md:top-16 md:mx-0 md:rounded-b-xl">
+      <div ref={row} className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 py-2 md:px-2" role="group" aria-label="Jump to a stage">
+        {stages.map((k) => {
+          const on = current === k;
+          return (
+            <button
+              key={k}
+              data-k={k}
+              type="button"
+              onClick={() => onPick(k)}
+              aria-current={on ? 'step' : undefined}
+              className={cx('tap flex shrink-0 items-center gap-2 rounded-full border px-3 text-[14px] font-semibold transition-colors duration-150', on ? 'border-navy bg-navy text-white' : 'border-line bg-white text-navy hover:border-navy/40')}
+            >
+              <span className={cx('rounded-full', on && 'ring-2 ring-white')}>
+                <StageDot k={k} size={9} />
+              </span>
+              {stageByKey(k).name}
+              <span className={cx('tabular-nums', on ? 'text-white/75' : 'text-muted')}>{counts[k]}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** One step at a time: big card, hand-off line, swipe or arrows to move. */
+function WalkThrough({ steps, index, setIndex }: { steps: Step[]; index: number; setIndex: (i: number) => void }) {
+  const step = steps[index];
+  const card = useRef<HTMLDivElement>(null);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const next = useCallback(() => {
+    if (index < steps.length - 1) {
+      setDir(1);
+      setIndex(index + 1);
+    }
+  }, [index, steps.length, setIndex]);
+  const prev = useCallback(() => {
+    if (index > 0) {
+      setDir(-1);
+      setIndex(index - 1);
+    }
+  }, [index, setIndex]);
+  useSwipe(card, next, prev);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === 'INPUT' || t.isContentEditable)) return;
+      if (document.querySelector('[aria-modal="true"]') || document.documentElement.classList.contains('present')) return;
+      if (e.key === 'ArrowRight') next();
+      else if (e.key === 'ArrowLeft') prev();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [next, prev]);
+
+  const st = stageByKey(step.stage);
+  const c = data.stageColors[step.stage];
+  const last = index === steps.length - 1;
+  return (
+    <section aria-label="Walk through your steps" className="mt-5">
+      <div className="mb-3 flex gap-1" aria-hidden>
+        {steps.map((s, i) => (
+          <button key={s.id} type="button" tabIndex={-1} onClick={() => { setDir(i > index ? 1 : -1); setIndex(i); }} className="h-2 flex-1 rounded-full transition-opacity duration-200" style={{ background: data.stageColors[s.stage], opacity: i === index ? 1 : i < index ? 0.55 : 0.18 }} />
+        ))}
+      </div>
+      <p className="mb-3 text-[14px] font-semibold tabular-nums text-muted" aria-live="polite">
+        Step {index + 1} of {steps.length}
+      </p>
+      <div ref={card} key={step.id} className={cx('overflow-hidden rounded-2xl border border-line bg-white shadow-[0_10px_30px_rgba(20,54,92,0.08)]', dir === 1 ? 'slide-from-right' : 'slide-from-left')}>
+        <div className="px-5 pb-5 pt-4" style={{ background: `linear-gradient(180deg, ${c}1f 0%, #fff 100%)` }}>
+          <div className="flex items-center gap-2 text-[15px] font-semibold text-navy">
+            <StageDot k={step.stage} size={12} />
+            {st.name}
+          </div>
+          <p className="mt-3 text-balance text-[22px] font-semibold leading-snug text-ink md:text-[26px]">{plainText(step.t)}</p>
+          <p className="mt-3 text-[14px] text-muted">
+            This stage is done when: <span className="font-medium text-ink">{st.done}</span>
+          </p>
+        </div>
+        <div className="border-t border-line px-5 py-5">
+          <HandOff step={step} />
+        </div>
+      </div>
+      <div className="sticky bottom-[calc(58px+env(safe-area-inset-bottom,0px))] z-20 -mx-4 mt-4 flex gap-2 bg-gradient-to-t from-white via-white to-white/0 px-4 pb-3 pt-4 md:static md:mx-0 md:bg-none md:px-0">
+        <button type="button" onClick={prev} disabled={index === 0} className="tap flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[16px] font-semibold text-navy transition-colors duration-150 hover:border-navy disabled:opacity-40 md:flex-none md:px-5">
+          <Icon name="chevron-left" size={18} /> Back
+        </button>
+        <button type="button" onClick={next} disabled={last} className="tap flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-teal text-[16px] font-semibold text-white transition-colors duration-150 hover:bg-[#0c7072] disabled:bg-navy disabled:opacity-100 md:flex-none md:px-6">
+          {last ? 'You have reached your last step' : 'Next step'} {!last && <Icon name="chevron-right" size={18} />}
+        </button>
+      </div>
+      <p className="mt-1 hidden text-[13px] text-muted md:block">Left and right arrow keys move between steps.</p>
+      <p className="mt-1 text-[13px] text-muted md:hidden">Swipe the card left or right to move.</p>
+    </section>
+  );
+}
+
+export default function RolePage({ persona, openParam, modeParam }: { persona: Persona; openParam: string | null; modeParam: string | null }) {
+  const { presenting } = useApp();
   const steps = stepsForPersona(persona.id);
   const stages = stagesForPersona(persona.id);
   const [open, setOpen] = useState<string | null>(openParam);
+  const [walk, setWalk] = useState(modeParam === 'walk');
+  const [walkIndex, setWalkIndex] = useState(() => Math.max(0, steps.findIndex((s) => s.id === openParam)));
+  const [current, setCurrent] = useState<StageKey | null>(stages[0] ?? null);
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const s of steps) c[s.stage] = (c[s.stage] ?? 0) + 1;
+    return c;
+  }, [steps]);
 
   useEffect(() => {
     setOpen(openParam);
-    if (openParam) {
-      requestAnimationFrame(() => document.getElementById(`step-${openParam}`)?.scrollIntoView({ block: 'center' }));
-    }
+    if (openParam && !walk) requestAnimationFrame(() => document.getElementById(`step-${openParam}`)?.scrollIntoView({ block: 'center' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openParam, persona.id]);
+  useEffect(() => setWalk(modeParam === 'walk'), [modeParam]);
+
+  // keep the mode in the link without adding history entries
+  useEffect(() => {
+    if (presenting) return;
+    const h = buildHash(`role-${location.hash.slice(1).split('?')[0].slice(5)}`, { mode: walk ? 'walk' : null, open });
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }, [walk, open, presenting]);
+
+  // list mode: the strip follows the stage heading nearest the top
+  useEffect(() => {
+    if (walk) return;
+    const heads = stages.map((k) => document.getElementById(`stage-${k}`)).filter((x): x is HTMLElement => !!x);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis[0]) setCurrent(vis[0].target.getAttribute('data-k') as StageKey);
+      },
+      { rootMargin: '-120px 0px -55% 0px' },
+    );
+    heads.forEach((h) => io.observe(h));
+    return () => io.disconnect();
+  }, [walk, stages]);
+  useEffect(() => {
+    if (walk && steps[walkIndex]) setCurrent(steps[walkIndex].stage);
+  }, [walk, walkIndex, steps]);
+
+  const pickStage = (k: StageKey) => {
+    setCurrent(k);
+    if (walk) setWalkIndex(steps.findIndex((s) => s.stage === k));
+    else document.getElementById(`stage-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const groups: { k: StageKey; steps: Step[] }[] = [];
   for (const s of steps) {
@@ -114,42 +239,66 @@ export default function RolePage({ persona, openParam, issuesParam }: { persona:
     if (last && last.k === s.stage) last.steps.push(s);
     else groups.push({ k: s.stage, steps: [s] });
   }
-  const myGaps = gapsForPersona(persona.id);
-  const myDecisions = Array.from(new Set(steps.flatMap((s) => s.o)));
 
   return (
-    <div className="mx-auto max-w-[760px] px-4 pt-6 md:px-8 md:pt-12">
-      <header className="mb-8">
-        <div className="eyebrow mb-2">Your role</div>
-        <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-navy md:text-[44px]">{persona.id}</h1>
-        <p className="mt-2 text-[17px] leading-snug text-muted">{persona.desc}</p>
-        <p className="mt-4 rounded-lg bg-paper px-4 py-3 text-[17px] font-medium leading-snug text-ink">{roleOneLiner(persona.id)}</p>
+    <div className="mx-auto max-w-[760px] px-4 pt-6 md:px-8 md:pt-10">
+      <header className="mb-5">
+        <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-navy md:text-[42px]">{persona.id}</h1>
+        <p className="mt-1.5 text-[17px] leading-snug text-muted">{persona.desc}</p>
+        <p className="mt-3 text-[15px] font-semibold tabular-nums text-ink">
+          You act in {steps.length} {steps.length === 1 ? 'step' : 'steps'} across {stages.length} {stages.length === 1 ? 'stage' : 'stages'}.
+        </p>
       </header>
 
-      <section aria-labelledby="your-steps">
-        <h2 id="your-steps" className="mb-1 text-[22px] font-bold text-navy">
-          Your steps
-        </h2>
-        <p className="mb-5 text-[15px] text-muted">In the order a site moves. Tap a step to see who comes before and after you.</p>
-        <div className="relative">
-          <span aria-hidden className="absolute bottom-4 left-[12px] top-2 w-[2px] bg-line" />
-          {groups.map((g, gi) => (
-            <div key={`${g.k}-${gi}`} className="mb-5">
-              <h3 className="relative mb-2.5 flex items-center gap-2.5 pl-8 text-[14px] font-semibold uppercase tracking-[0.06em] text-muted">
-                <span className="absolute left-[3px] top-1/2 -translate-y-1/2 rounded-full bg-white p-[3px]">
-                  <StageDot k={g.k} size={14} />
-                </span>
-                {stageByKey(g.k).name}
-              </h3>
-              <ol className="space-y-2.5">
-                {g.steps.map((s) => (
-                  <RoleStep key={s.id} step={s} issues={issues} open={open === s.id} onToggle={() => setOpen((o) => (o === s.id ? null : s.id))} />
-                ))}
-              </ol>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div role="tablist" aria-label="How to view your steps" className="mb-1 grid grid-cols-2 gap-1 rounded-xl bg-paper p-1">
+        {[
+          { id: false, label: 'All steps', icon: 'steps' as const },
+          { id: true, label: 'Walk through', icon: 'walk' as const },
+        ].map((t) => (
+          <button
+            key={t.label}
+            type="button"
+            role="tab"
+            aria-selected={walk === t.id}
+            onClick={() => setWalk(t.id)}
+            className={cx('tap flex items-center justify-center gap-2 rounded-lg text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-150', walk === t.id ? 'bg-white text-navy shadow-[0_1px_3px_rgba(20,54,92,0.15)]' : 'text-muted hover:text-navy')}
+          >
+            <Icon name={t.icon} size={18} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <StageStrip stages={stages} current={current} counts={counts} onPick={pickStage} />
+
+      {walk ? (
+        <WalkThrough steps={steps} index={Math.min(walkIndex, steps.length - 1)} setIndex={setWalkIndex} />
+      ) : (
+        <section aria-label="Your steps" className="mt-5">
+          <p className="mb-4 text-[15px] text-muted">In the order a site moves. Tap a step to see who comes before and after you.</p>
+          <div className="relative">
+            <span aria-hidden className="absolute bottom-4 left-[12px] top-2 w-[2px] bg-line" />
+            {groups.map((g, gi) => (
+              <div key={`${g.k}-${gi}`} className="mb-6">
+                <h2 id={gi === groups.findIndex((x) => x.k === g.k) ? `stage-${g.k}` : undefined} data-k={g.k} className="relative mb-2.5 flex scroll-mt-32 items-center gap-2.5 pl-8 text-[16px] font-bold text-navy">
+                  <span className="absolute left-[3px] top-1/2 -translate-y-1/2 rounded-full bg-white p-[3px]">
+                    <StageDot k={g.k} size={14} />
+                  </span>
+                  {stageByKey(g.k).name}
+                </h2>
+                <ol className="space-y-2.5">
+                  {g.steps.map((s) => (
+                    <RoleStep key={s.id} step={s} open={open === s.id} onToggle={() => setOpen((o) => (o === s.id ? null : s.id))} />
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => { setWalkIndex(0); setWalk(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="tap mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-teal text-[16px] font-semibold text-white transition-colors duration-150 hover:bg-[#0c7072]">
+            <Icon name="walk" size={18} /> Walk through my steps one by one
+          </button>
+        </section>
+      )}
 
       <div className="mt-10 space-y-3">
         {CUSTOMER_FACING.has(persona.id) && (
@@ -158,9 +307,8 @@ export default function RolePage({ persona, openParam, issuesParam }: { persona:
               {data.journeyOrder.map((k) => {
                 const c = data.comms[k];
                 if (!c) return null;
-                const nothing = c.told.startsWith('Nothing');
                 return (
-                  <li key={k} className={cx(stages.includes(k) ? '' : '')}>
+                  <li key={k}>
                     <div className="mb-1.5 flex items-center gap-2 text-[15px] font-bold text-navy">
                       <StageDot k={k} /> {stageByKey(k).name}
                     </div>
@@ -170,11 +318,7 @@ export default function RolePage({ persona, openParam, issuesParam }: { persona:
                         <dd className="inline text-ink">{c.does}</dd>
                       </div>
                       <div>
-                        <dt className="inline font-semibold text-muted">Told today: </dt>
-                        <dd className={cx('inline', nothing ? 'font-semibold text-[#9E2B20]' : 'text-ink')}>{c.told}</dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-semibold text-muted">Designed message: </dt>
+                        <dt className="inline font-semibold text-muted">Message to the customer: </dt>
                         <dd className="inline text-ink">{c.designed}</dd>
                       </div>
                     </dl>
@@ -188,62 +332,12 @@ export default function RolePage({ persona, openParam, issuesParam }: { persona:
           <Collapsible title="Your ground rules">
             <ul className="list-disc space-y-2 pl-5 text-[16px] leading-snug text-ink">
               {data.dispatcher.rules.map((r) => (
-                <li key={r}>{r}</li>
+                <li key={r}>{plainText(r)}</li>
               ))}
             </ul>
           </Collapsible>
         )}
       </div>
-
-      <section className="mt-10 rounded-xl border border-line bg-paper p-4">
-        <label className="flex cursor-pointer items-center justify-between gap-4">
-          <span>
-            <span className="block text-[17px] font-semibold text-navy">Show process issues</span>
-            <span className="block text-[14px] text-muted">Status, step IDs, gaps and open decisions for your steps.</span>
-          </span>
-          <span className="relative inline-flex shrink-0 items-center">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={issues}
-              onChange={(e) => app.setIssues(e.target.checked)}
-              className="peer h-8 w-14 cursor-pointer appearance-none rounded-full bg-[#C5CCD6] transition-colors checked:bg-teal"
-            />
-            <span aria-hidden className="pointer-events-none absolute left-1 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-6" />
-          </span>
-        </label>
-      </section>
-
-      {issues && (
-        <section className="mt-8" aria-labelledby="known-issues">
-          <h2 id="known-issues" className="mb-1 text-[22px] font-bold text-navy">
-            Known issues in your steps
-          </h2>
-          <p className="mb-4 text-[15px] text-muted">
-            {myGaps.length === 0 ? 'No gaps are recorded against your steps.' : `${myGaps.length} ${myGaps.length === 1 ? 'gap' : 'gaps'}${myDecisions.length ? ` and ${myDecisions.length} open ${myDecisions.length === 1 ? 'decision' : 'decisions'}` : ''} touch your steps.`}
-          </p>
-          <ul className="space-y-3">
-            {myGaps.map((g) => (
-              <li key={g.id} className="rounded-xl border border-[#F0C9C4] bg-[#FDF5F4] p-4">
-                <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded border border-gap bg-[#FBEAE8] px-1.5 text-[13px] font-semibold text-[#9E2B20]">{g.id}</span>
-                  <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
-                    <StageDot k={g.stage} /> {stageByKey(g.stage).name}
-                  </span>
-                </div>
-                <p className="text-[16px] leading-snug text-ink">{g.t}</p>
-                <p className="mt-1.5 text-[13px] text-muted">{g.ref ? `Ref: ${g.ref}` : 'No code yet'}</p>
-              </li>
-            ))}
-          </ul>
-          {myDecisions.length > 0 && (
-            <div className="mt-5">
-              <div className="eyebrow mb-2">Open decisions in your steps</div>
-              <TagList ids={myDecisions} size="lg" />
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

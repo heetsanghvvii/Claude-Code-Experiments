@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { data, decisionById, gapById, stageByKey } from '../data/selectors';
+import { useEffect, useMemo, useRef } from 'react';
+import { data, neighbours, roleSlug, stageByKey } from '../data/selectors';
 import { useApp } from '../context';
-import { SidBadge, StageLetter, StatusLabel } from './Bits';
+import { go } from '../lib';
+import { StageLetter, personaName, plainText } from './Bits';
+import Icon from './Icons';
 
 export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string; onClose: () => void; onOpen: (id: string) => void }) {
   const step = data.steps.find((s) => s.id === stepId);
   const { openDeeper } = useApp();
   const ref = useRef<HTMLDivElement>(null);
+  const n = useMemo(() => neighbours(stepId), [stepId]);
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -22,14 +25,35 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
   }, [onClose]);
 
   if (!step) return null;
-  const st = data.status[step.s];
   const stage = stageByKey(step.stage);
-  const also = step.sid ? data.steps.filter((s) => s.sid === step.sid && s.id !== step.id) : [];
   const deeper = step.sid ? data.deeperLinks[step.sid] : undefined;
+
+  const list = (label: string, steps: typeof n.before, empty: string) => (
+    <div>
+      <div className="mb-1.5 text-[14px] font-semibold text-muted">{label}</div>
+      {steps.length === 0 ? (
+        <p className="text-[15px] text-muted">{empty}</p>
+      ) : (
+        <ul className="space-y-2">
+          {steps.map((s) => (
+            <li key={s.id}>
+              <button type="button" onClick={() => onOpen(s.id)} className="tap flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left transition-colors duration-150 hover:border-teal">
+                <span className="flex-1">
+                  <span className="block text-[13px] font-semibold text-muted">{personaName(s.p)}</span>
+                  <span className="block text-[15px] text-ink">{plainText(s.t)}</span>
+                </span>
+                <Icon name="chevron-right" size={18} className="shrink-0 text-muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-[60]" role="presentation">
-      <div className="absolute inset-0 bg-navy/30" onClick={onClose} />
+      <div className="fade-in absolute inset-0 bg-navy/30" onClick={onClose} />
       <aside
         ref={ref}
         tabIndex={-1}
@@ -37,95 +61,38 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
         aria-modal="true"
         aria-label="Step details"
         className="drawer-in absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white shadow-2xl outline-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
-          <div className="flex items-center gap-2.5">
-            <StageLetter k={step.stage} size={30} />
-            <span className="text-[15px] font-semibold text-navy">{stage.name}</span>
+        <div className="sticky top-0 z-10 border-b border-line bg-white px-5 pb-3 pt-2">
+          <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line md:hidden" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <StageLetter k={step.stage} size={30} />
+              <span className="text-[15px] font-semibold text-navy">{stage.name}</span>
+            </div>
+            <button type="button" onClick={onClose} className="tap -mr-2 flex items-center justify-center rounded-lg text-muted hover:bg-paper" aria-label="Close">
+              <Icon name="close" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="tap rounded-lg px-3 text-[15px] font-semibold text-teal hover:bg-paper">
-            Close
-          </button>
         </div>
         <div className="space-y-6 px-5 py-5">
-          <div className="rounded-lg p-4" style={{ background: st.tint, borderLeft: `5px ${step.s === 'PROP' ? 'dashed' : 'solid'} ${st.edge}` }}>
-            <div className="mb-2 flex items-center gap-2">
-              <SidBadge sid={step.sid} />
-              <span className="text-[14px] font-medium text-muted">{step.p}</span>
-            </div>
-            <p className="text-[18px] font-semibold leading-snug text-ink">{step.t}</p>
-            <div className="mt-3">
-              <StatusLabel s={step.s} />
-              <p className="mt-1 text-[15px] text-ink">{st.long}</p>
-            </div>
-          </div>
-
           <div>
-            <div className="eyebrow mb-1">Who does it</div>
-            <p className="text-[16px] text-ink">{step.p}</p>
+            <div className="text-[14px] font-semibold text-teal">{personaName(step.p)}</div>
+            <p className="mt-1 text-[20px] font-semibold leading-snug text-ink">{plainText(step.t)}</p>
           </div>
-
-          {step.g.length > 0 && (
-            <div>
-              <div className="eyebrow mb-2">Gaps in this step</div>
-              <ul className="space-y-3">
-                {step.g.map((id) => {
-                  const g = gapById(id)!;
-                  return (
-                    <li key={id} className="rounded-lg border border-[#F0C9C4] bg-[#FDF5F4] p-3">
-                      <span className="mr-2 inline-flex rounded border border-gap bg-[#FBEAE8] px-1.5 text-[13px] font-semibold text-[#9E2B20]">{id}</span>
-                      <span className="text-[15px] leading-snug text-ink">{g.t}</span>
-                      <div className="mt-1.5 text-[13px] text-muted">{g.ref ? `Ref: ${g.ref}` : 'No code yet'}</div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {step.o.length > 0 && (
-            <div>
-              <div className="eyebrow mb-2">Open decisions in this step</div>
-              <ul className="space-y-3">
-                {step.o.map((id) => {
-                  const d = decisionById(id)!;
-                  return (
-                    <li key={id} className="rounded-lg border border-[#EBD3A8] bg-[#FFFAF0] p-3">
-                      <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex rounded border border-[#B7791F] bg-[#FDF4E3] px-1.5 text-[13px] font-semibold text-[#7A4B00]">{id}</span>
-                        <span className="text-[15px] font-semibold text-ink">{d.t}</span>
-                      </div>
-                      <p className="text-[15px] leading-snug text-ink">{d.now}</p>
-                      <div className="mt-1.5 text-[13px] text-muted">
-                        Who decides: {d.who}
-                        {d.lead ? ' (leadership only)' : ''}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {also.length > 0 && (
-            <div>
-              <div className="eyebrow mb-2">Also in this step</div>
-              <ul className="space-y-2">
-                {also.map((s) => (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => onOpen(s.id)} className="tap w-full rounded-lg border border-line px-3 py-2 text-left hover:border-teal">
-                      <span className="block text-[13px] font-semibold text-muted">{s.p}</span>
-                      <span className="block text-[15px] text-ink">{s.t}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
+          {list('With them in this step', n.withYou, 'No one else acts in this step.')}
+          {list('Before', n.before, 'This is where the journey starts.')}
+          {list('After', n.after, 'This is the end of the journey.')}
           {deeper && step.sid && (
-            <button type="button" onClick={() => openDeeper(step.sid!)} className="tap w-full rounded-lg border-2 border-teal px-4 py-2.5 text-left text-[15px] font-semibold text-teal hover:bg-teal hover:text-white">
+            <button type="button" onClick={() => openDeeper(step.sid!)} className="tap flex w-full items-center justify-between rounded-lg border border-teal px-4 py-2.5 text-left text-[15px] font-semibold text-teal transition-colors duration-150 hover:bg-teal hover:text-white">
               Go deeper: {deeper}
+              <Icon name="chevron-right" size={18} />
+            </button>
+          )}
+          {step.p !== 'System' && (
+            <button type="button" onClick={() => go(`role-${roleSlug(step.p)}`, { open: step.id })} className="tap flex w-full items-center justify-between rounded-lg bg-paper px-4 text-left text-[15px] font-semibold text-navy transition-colors duration-150 hover:bg-line">
+              See all {step.p} steps
+              <Icon name="chevron-right" size={18} />
             </button>
           )}
         </div>

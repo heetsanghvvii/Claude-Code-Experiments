@@ -1,101 +1,75 @@
-import { PageTitle, SectionTitle } from '../components/Bits';
-import { LegendContent } from '../components/Legend';
-import { data } from '../data/selectors';
+import { PageTitle, StageLetter } from '../components/Bits';
+import Icon, { type IconName } from '../components/Icons';
+import { goMySteps } from '../components/TopBar';
+import glossary from '../data/glossary.json';
+import { data, stageByKey } from '../data/selectors';
+import { go } from '../lib';
 
-/**
- * Glossary entries describe each term only as the data uses it.
- * Where the data does not say what a term means, the entry says so (see HANDOFF.md, Open questions).
- */
-const GLOSSARY: [string, string][] = [
-  ['GBD', 'Field sales role (TSM GBD) who owns the dealer and the conversion. Full form to confirm.'],
-  ['SOM', 'Field role named with the TSM (TSM SOM); the dispatcher confirms the TSM SOM owns the site. Full form to confirm.'],
-  ['TSM', 'Field sales manager tier; TSM GBDs and TSM SOMs sit here. Full form to confirm.'],
-  ['ASM', 'Manager above the TSM who is copied on estimates and payment confirmations. Full form to confirm.'],
-  ['FA', 'One of three surveyor types; enters local leads on SAS and joins the pre-site visit. Full form to confirm.'],
-  ['CA', 'Customer associate who runs the site after the contractor starts.'],
-  ['DS', 'Dedicated surveyor, one of the three surveyor types.'],
-  ['TQC', 'Team that does the quality check on site.'],
-  ['Pulse 2.0', 'The site app now rolling out; contractors and CAs use it from assignment to closure.'],
-  ['SAS', 'App where surveyors get surveys, check in and enter local leads.'],
-  ['CRM', 'Customer system that holds surveys, estimates and site records.'],
-  ['Opus ID+', "The contractor's Opus ID; when a site reaches it, assurance and scans can link to the site."],
-  ['BOM', 'Bill of materials for the site, handed over before work starts.'],
-  ['PEP', 'Not defined in the current data. Owner to supply.'],
-  ['Incident code', `A coded exception in Srikanth's register; there are ${data.stages.reduce((n, s) => n + s.codes, 0) + data.wcodes} in total, by stage plus cross-cutting.`],
-  ['Dispatcher', 'Proposed: a contact center person who calls the field every day, acting in Salesforce.'],
+const WAYS: { icon: IconName; title: string; text: string; action: string; run: () => void }[] = [
+  { icon: 'roles', title: 'My steps', text: 'Only your steps, in the order a site moves. Tap one to see who hands work to you and who you hand it to.', action: 'Open my steps', run: goMySteps },
+  { icon: 'walk', title: 'Walk through', text: 'On your role page, switch to Walk through to go one step at a time. Swipe or use the arrow keys.', action: 'Pick a role', run: () => go('start') },
+  { icon: 'journey', title: 'Journey', text: 'All 12 stages on one line. Tap a stage to see everyone who acts in it, or press Play.', action: 'Open the journey', run: () => go('journey') },
 ];
 
 export default function HowToRead() {
   return (
-    <div className="mx-auto max-w-page px-4 pt-8 md:px-8 md:pt-12">
-      <PageTitle eyebrow="Process view" title="How to read this">
-        Every card prints its status in words. Colour is only a second signal.
-      </PageTitle>
+    <div className="mx-auto max-w-[960px] px-4 pt-7 md:px-8 md:pt-12">
+      <PageTitle title="How to use this guide">One PaintCraft site, from lead to closure, seen from each role.</PageTitle>
 
-      <div className="mb-12 rounded-2xl border-2 border-[#B7791F] bg-[#FDF4E3] p-6 md:p-8">
-        <div className="text-[30px] font-bold leading-tight tracking-[-0.02em] text-[#7A4B00] md:text-[40px]">Yellow is not a gap.</div>
-        <p className="mt-2 max-w-3xl text-[17px] leading-snug text-ink">
-          Yellow means the step happens, but by phone or WhatsApp, with no record. A gap is always a red tag with its ID, G01 to G26.
-        </p>
-      </div>
+      <ul className="grid gap-3 md:grid-cols-3">
+        {WAYS.map((w) => (
+          <li key={w.title} className="flex flex-col rounded-2xl border border-line p-4">
+            <span className="flex items-center gap-2.5 text-[18px] font-bold text-navy">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal/10 text-teal">
+                <Icon name={w.icon} size={20} />
+              </span>
+              {w.title}
+            </span>
+            <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink">{w.text}</p>
+            <button type="button" onClick={w.run} className="tap mt-3 flex items-center gap-1 self-start rounded-lg text-[15px] font-semibold text-teal hover:underline">
+              {w.action} <Icon name="chevron-right" size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
 
-      <section className="mb-12">
-        <SectionTitle>The six statuses</SectionTitle>
-        <LegendContent large />
+      <section className="mt-12" aria-labelledby="stages">
+        <h2 id="stages" className="mb-1 text-[22px] font-bold text-navy md:text-[26px]">
+          The 12 stages
+        </h2>
+        <p className="mb-4 text-[15px] text-muted">Each stage ends when its finish line is met. Tap a stage to open it in the journey.</p>
+        <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+          {data.journeyOrder.map((k) => {
+            const st = stageByKey(k);
+            return (
+              <li key={k}>
+                <button type="button" onClick={() => go('journey', { stage: k })} className="group flex min-h-[64px] w-full items-center gap-4 px-4 py-3 text-left transition-colors duration-150 hover:bg-paper">
+                  <StageLetter k={k} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold text-navy group-hover:text-teal">{st.name}</span>
+                    <span className="block text-[14px] leading-snug text-muted">Done when: {st.done}</span>
+                  </span>
+                  <Icon name="chevron-right" size={18} className="shrink-0 text-muted" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
-      <section className="mb-12 grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-line p-4">
-          <span className="inline-flex rounded border border-gap bg-[#FBEAE8] px-1.5 text-[13px] font-semibold text-[#9E2B20]">G01 to G26</span>
-          <p className="mt-2 text-[15px] leading-snug text-ink">A gap: something that goes wrong today. Tap or hover any tag to read the full sentence and its incident code.</p>
-        </div>
-        <div className="rounded-xl border border-line p-4">
-          <span className="inline-flex rounded border border-[#B7791F] bg-[#FDF4E3] px-1.5 text-[13px] font-semibold text-[#7A4B00]">OD01 to OD17</span>
-          <p className="mt-2 text-[15px] leading-snug text-ink">An open decision. Tap or hover to see where it stands and who decides.</p>
-        </div>
-        <div className="rounded-xl border border-line p-4">
-          <span className="inline-flex rounded border border-navy/25 px-1.5 text-[13px] font-semibold text-navy">S3</span>
-          <p className="mt-2 text-[15px] leading-snug text-ink">
-            A step ID: stage letter plus number. Two cards with the same ID are two people in the same step. A dashed purple card is a call the proposed dispatcher would make.
-          </p>
-        </div>
-      </section>
-
-      <section className="mb-12">
-        <SectionTitle>Glossary</SectionTitle>
-        <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-          {GLOSSARY.map(([t, d]) => (
-            <div key={t} className="flex gap-3 border-b border-line pb-3">
-              <dt className="w-28 shrink-0 text-[15px] font-bold text-navy">{t}</dt>
-              <dd className="text-[15px] leading-snug text-ink">{d}</dd>
+      <section className="mt-12" aria-labelledby="words">
+        <h2 id="words" className="mb-4 text-[22px] font-bold text-navy md:text-[26px]">
+          Words used
+        </h2>
+        <dl className="grid gap-x-8 sm:grid-cols-2">
+          {glossary.terms.map((g) => (
+            <div key={g.term} className="flex gap-4 border-b border-line py-3">
+              <dt className="w-24 shrink-0 text-[15px] font-bold text-navy">{g.term}</dt>
+              <dd className="text-[15px] leading-snug text-ink">{g.def}</dd>
             </div>
           ))}
         </dl>
       </section>
-
-      <div className="grid gap-10 md:grid-cols-2">
-        <section>
-          <SectionTitle>Still to confirm</SectionTitle>
-          <ul className="space-y-2">
-            {data.toConfirm.map((t) => (
-              <li key={t} className="flex gap-3 text-[16px] text-ink">
-                <span aria-hidden className="mt-[9px] h-2 w-2 shrink-0 rounded-full bg-[#B7791F]" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <SectionTitle>Sources</SectionTitle>
-          <ul className="space-y-2">
-            {data.meta.source.split('; ').map((s) => (
-              <li key={s} className="text-[16px] text-ink">
-                {s}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     </div>
   );
 }

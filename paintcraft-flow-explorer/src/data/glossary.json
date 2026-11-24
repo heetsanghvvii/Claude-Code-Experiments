@@ -1,0 +1,20 @@
+{
+  "source": "Words used, page 2 of PaintCraft end-to-end flow v4 (23 Nov 2026)",
+  "terms": [
+    { "term": "GBD", "def": "Field sales person (TSM) who owns the dealer and the conversion" },
+    { "term": "SOM", "def": "Field sales role covering other channels" },
+    { "term": "TSM", "def": "Territory sales manager (GBD or SOM)" },
+    { "term": "ASM", "def": "Area sales manager, over the TSM" },
+    { "term": "FA", "def": "Field associate: surveys at the dealer counter" },
+    { "term": "CA", "def": "Customer associate: runs the site after the contractor starts" },
+    { "term": "DS", "def": "Dedicated surveyor" },
+    { "term": "TQC", "def": "Team that does the quality check on site" },
+    { "term": "Pulse 2.0", "def": "New project execution app now rolling out" },
+    { "term": "SAS", "def": "Site Assist, the surveyor app" },
+    { "term": "CRM", "def": "PaintCraft CRM (PtaaS)" },
+    { "term": "Opus ID+", "def": "Contractor app where a site should land" },
+    { "term": "BOM", "def": "Bill of material for the site" },
+    { "term": "PEP", "def": "Project execution plan" },
+    { "term": "Dispatcher", "def": "Contact center person who calls the field every day" }
+  ]
+}

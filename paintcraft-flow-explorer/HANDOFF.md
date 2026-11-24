@@ -12,7 +12,7 @@ Audience: surveyors, TSM GBDs, dealers, contractors, CAs, TQC, contact center, d
 - `npm run build` (type check plus build; static output goes to `dist/`)
 - `npm run preview` (serve `dist/`)
 - `node scripts/demo-check.cjs http://localhost:4173/` (Playwright demo check, needs `npm run preview` running)
-- `node scripts/shots.cjs http://localhost:4173/ screenshots start overview` (screenshots at 390 and 1440px)
+- `node scripts/shots.cjs http://localhost:4173/ screenshots start journey how` (screenshots at 390 and 1440px)
 
 ## 3. Architecture
 ```
@@ -82,45 +82,39 @@ Content changes happen only in `src/data/paintcraft.json`. Components never hard
 | toConfirm | HowToRead |
 | wcodes | Rules bar chart, HowToRead glossary total |
 
-## 5. What is done
-- Data, types, selectors, validate script, selector tests: Done
-- 4.0 Start (#start), remembered role, Leadership card: Done
-- 4.0a Role pages, all 10 roles: Done (level 1 plain steps, level 2 inline before/with/after, Go deeper, level 3 toggle remembered per device, Known issues, customer comms for customer-facing roles, dispatcher ground rules)
-- 4.1 Overview: Done
-- 4.2 Journey: Done (transit line with M branch, gap badges, persona filter with dimming, Play/Pause/Resume, arrow keys, reduced motion, stage panel, customer view, step drawer)
-- 4.4 Gaps: Done (by theme, stage and theme filters, link to stage)
-- 4.5 Decisions: Done (table on desktop, stacked rows on phone, Leadership only on by default, Where computed)
-- 4.6 Rules: Done (three columns with counts and layer chips, codes per stage plus W)
-- 4.7 Contractors: Done
-- 4.8 Dispatcher: Done
-- 4.9 How to read: Done
-- Floating Legend button: Done (process area; role pages only with issues on)
-- Global search: Done
-- Phase 5 Engine cutaway (#cutaway): Done (layers, step ID highlight, Show only problems, Show proposed dispatcher, layer focus, split-in animation off under reduced motion, one layer at a time on phone)
-- Phase 6 Presentation mode: Done (Present button and P key, full screen, larger type, arrows and space, Esc, progress bar, 21 frames)
-- Phase 7 Deploy: see section 10
-- Phase 8 Demo check: Done (`scripts/demo-check.cjs` passes at 390 and 1440px: zero console errors, no overflow, footer on every view, no dashes in UI, 12 random tag clicks, drawer, journey played end to end, presentation run through)
+## 5. What is done (v2: ready guide, 24 Nov 2026)
+Heet asked for a ready product, not a discussion draft: simpler to navigate, more interactive, built for phones. So v2 shows how the process runs and leaves out everything that was for discussion.
+
+- Three places only: My steps (role pages), Journey, Guide. Phone: bottom tab bar (My steps, Journey, Search, Guide), search as a top sheet. Desktop: the same three links in the top bar, plus search, Change role and Present.
+- Start (#start): role list with step and stage counts, "Your role" marker on the remembered role, a 3-step how-it-works line, Leadership row that opens the journey.
+- Role pages (#role-<id>): All steps (timeline, tap to expand before, with and after) or Walk through (one step at a time, progress bar coloured by stage, Back and Next, swipe on phones, arrow keys on desktop). A sticky stage strip follows the scroll and jumps on tap. Customer messages (designed message only) for customer-facing roles; ground rules for the Dispatcher.
+- Journey (#journey): transit line with step counts per stage, Play, Prev and Next, swipe between stages on phones, role filter, stage panel (done when, who acts, steps by role, customer at this stage), step sheet with before, with, after and a link to that role's steps.
+- Guide (#how): how to use it, the 12 stages with their finish line, and Words used from page 2 of the v4 PDF (src/data/glossary.json).
+- Presentation mode: 18 frames (start, surveyor list, tap, walk through, contractor, 12 stages, guide).
+- Demo check: scripts/demo-check.cjs passes at 390 and 1440px. It also fails the build of the demo if any gap or decision ID, status label, "gap", "open decision" or "incident code" text appears.
+- Design pass with the impeccable (distill, adapt, craft floor) and taste-skill rules: no eyebrow labels, no coloured left borders, one authored SVG icon set instead of text glyphs, 150 to 250ms state motion only, themed selection and caret. Detector run: only finding is Inter, kept because the brief pins it.
+
+Removed from the app (still in the data and the selectors): Overview, Gaps, Decisions, Rules, Contractors, Dispatcher page, Engine cutaway, Legend, the "Show process issues" toggle, status colours and labels, step IDs, gap and decision tags, incident codes, "Told today" and "Field and partner" lines, TBC owners. Old links to removed pages open Start.
+
+Hidden steps: p1b ("Told a date only, not what the visit is for") and e2b ("GBD gets it on WhatsApp only. FA is not sent it") describe a fault, not an action, so src/data/guide.json leaves them out of the guide. paintcraft.json is unchanged.
 
 ## 6. Known issues and shortcuts taken
 - Dependencies: react, react-dom; dev: vite, @vitejs/plugin-react, typescript, tailwindcss 3, postcss, autoprefixer, vitest, tsx, @types/*.
-- Presentation mode enlarges type with CSS `zoom` on main (works in current Chromium, Safari and Firefox).
+- Presentation mode enlarges type with CSS `zoom` on main.
 - Inter loads from Google Fonts; offline it falls back to the system font.
-- Desktop cutaway clamps card text to 3 lines; full text is on hover (title) and in the drawer.
+- Step text is shown as written in the data. Some lines still read as today's state (for example "Follows up dealers with pending invoices, without a list"); rewriting them needs Heet.
 
-## 7. Deviations from this brief
-- Location: the app lives in `paintcraft-flow-explorer/` inside the existing `Claude-Code-Experiments` repo, branch `claude/new-session-zyrunm`. This session can only push to that repo, so it could not create a new `paintcraft-flow-explorer` repo with `gh`.
-- Before you / After you skip proposed dispatcher calls (PROP) unless the step itself is a dispatcher call, so non-dispatcher roles see today's flow, not calls that do not exist yet.
-- Level 1 role pages hide ID references embedded in step text, e.g. "(scope: see OD11)" on a dispatcher step; the full text shows when process issues are on.
-- "Show only problems" in the cutaway means steps with a gap tag or GAP status. "Show proposed dispatcher" is on by default.
-- Journey URL carries the stage as `#journey?stage=S` (plus `&step=id` to open a drawer); Gaps and Decisions accept `?focus=ID`; role pages accept `?open=stepId&issues=0|1` (used by presentation mode, not stored).
-- Glossary: the JSON has no definitions, so each entry describes the term only as the data uses it, and says "Full form to confirm" or "Owner to supply" where the data is silent.
+## 7. Deviations from the original brief
+- v2 drops brief sections 4.1, 4.4 to 4.8, the Legend, level 3 and the Process view menu, on Heet's instruction (24 Nov).
+- Location: `paintcraft-flow-explorer/` inside `Claude-Code-Experiments`, branch `claude/new-session-zyrunm`.
+- Before you / After you skip proposed dispatcher calls unless the step itself is a dispatcher call.
+- Role pages hide ID references embedded in step text, e.g. "(scope: see OD11)".
+- URLs: `#journey?stage=S&step=id`, `#role-<id>?open=stepId&mode=walk`.
 
 ## 8. Open questions
-- Glossary full forms for GBD, SOM, TSM, ASM, FA; PEP is not in the data at all.
-- Contractor study table: column headers are not in the data. Shown as "Set A" and "Set B" from the study notes; confirm which group is which.
-- Complaint theme numbers (83, 68, ...): unit not in the data. Shown as "mentions"; confirm.
-- OD14, OD15 and OD16 are not tied to any step, so their "Where" is "Not tied to a step".
-- Owners for C, M and H are TBC (shown in red).
+- Footer still reads "Draft for discussion, 23 Nov 2026" (brief hard rule). Change it now that this is the ready version?
+- Owners for Colour and specification, Milestone payments, and Handover and walkthrough are not named, so no owner shows for them. Lead and Survey show "Heet (to confirm)".
+- The Dispatcher role is still described in the data as "Proposed". Keep it in the ready guide?
 
 ## 9. Next steps
 1. Design polish for the leadership demo after first feedback.
@@ -140,6 +134,7 @@ Content changes happen only in `src/data/paintcraft.json`. Components never hard
 ## Changelog
 - Phase 1: scaffold, verbatim data, types, selectors, validate script, 13 selector tests, CLAUDE.md.
 - Phase 2: Start and role pages, levels 1 to 3, remembered role and toggle.
+- v2 (24 Nov): ready guide. Discussion content removed, bottom tab bar, walk-through mode, stage strip, swipe, Guide with PDF word list.
 - Phase 3: Overview, Journey with play and drawer, Gaps, Decisions, Rules, Contractors, Dispatcher, How to read, search.
 - Phase 4: design pass: transit line with M branch above X, card polish, checked at 390, 1024 and 1440px.
 - Phase 5: engine cutaway.

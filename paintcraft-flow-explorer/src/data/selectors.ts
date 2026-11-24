@@ -1,7 +1,9 @@
 import raw from './paintcraft.json';
+import guide from './guide.json';
 import type { Decision, Gap, PaintcraftData, Persona, Stage, StageKey, StatusKey, Step } from './types';
 
 export const data = raw as unknown as PaintcraftData;
+
 
 export const ROLE_PERSONAS: Persona[] = data.personas.filter((p) => p.id !== 'System');
 
@@ -26,9 +28,15 @@ export function stageByKey(k: StageKey, d: PaintcraftData = data): Stage {
   return s;
 }
 
-/** All steps in journey order: stage order, then col, then position in the JSON. */
+const HIDDEN = new Set<string>(guide.hideSteps);
+
+/**
+ * All steps in journey order: stage order, then col, then position in the JSON.
+ * For the app's own data, steps listed in guide.json are left out (they describe a fault, not an action).
+ */
 export function orderedSteps(d: PaintcraftData = data): Step[] {
   return d.steps
+    .filter((s) => d !== data || !HIDDEN.has(s.id))
     .map((s, i) => ({ s, i }))
     .sort((a, b) => {
       const ds = stageIndex(a.s.stage, d) - stageIndex(b.s.stage, d);

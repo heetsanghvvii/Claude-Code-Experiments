@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { data, gapsPerStage, stageByKey } from '../data/selectors';
+import { data, stageByKey, stepsInStage } from '../data/selectors';
 import type { StageKey } from '../data/types';
 import { cx } from '../lib';
 
@@ -79,7 +79,7 @@ export default function JourneyLine({ selected, onSelect, activeStages, playing 
           const c = data.stageColors[k];
           const on = selected === k;
           const dim = activeStages && !activeStages.has(k);
-          const gaps = gapsPerStage(k);
+          const n = stepsInStage(k).length;
           const isM = k === 'M';
           return (
             <div
@@ -97,7 +97,7 @@ export default function JourneyLine({ selected, onSelect, activeStages, playing 
                 type="button"
                 onClick={() => onSelect(k)}
                 aria-pressed={on}
-                aria-label={`${st.name}, ${gaps} ${gaps === 1 ? 'gap' : 'gaps'}${dim ? ', no steps for this role' : ''}`}
+                aria-label={`${st.name}, ${n} ${n === 1 ? 'step' : 'steps'}${dim ? ', no steps for this role' : ''}`}
                 className="relative z-10 flex items-center justify-center rounded-full font-bold transition-transform duration-200 hover:scale-105"
                 style={{
                   width: R * 2,
@@ -112,11 +112,11 @@ export default function JourneyLine({ selected, onSelect, activeStages, playing 
                 {k}
               </button>
               {isM ? (
-                <span className={cx('absolute left-1/2 top-[80px] ml-[34px] whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold leading-5', gaps ? 'bg-gap text-white' : 'bg-white text-muted')}>{gaps} {gaps === 1 ? 'gap' : 'gaps'}</span>
+                <span className="absolute left-1/2 top-[80px] ml-[34px] whitespace-nowrap rounded-full bg-white px-1.5 text-[13px] font-medium leading-5 text-muted tabular-nums">{n} {n === 1 ? 'step' : 'steps'}</span>
               ) : (
                 <>
                   <div className={cx('mt-2 px-1 text-center text-[13px] leading-tight', on ? 'font-bold text-navy' : 'font-semibold text-ink')}>{st.name}</div>
-                  <span className={cx('mt-1.5 rounded-full px-1.5 text-[13px] font-semibold leading-5', gaps ? 'bg-gap text-white' : 'text-muted')}>{gaps} {gaps === 1 ? 'gap' : 'gaps'}</span>
+                  <span className="mt-1 text-[13px] font-medium leading-5 text-muted tabular-nums">{n} {n === 1 ? 'step' : 'steps'}</span>
                 </>
               )}
             </div>

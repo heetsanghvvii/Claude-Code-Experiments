@@ -1,0 +1,4 @@
+{
+  "note": "Steps left out of the guide because their text describes a fault found on 23 Nov, not an action someone takes. The data in paintcraft.json is unchanged.",
+  "hideSteps": ["p1b", "e2b"]
+}

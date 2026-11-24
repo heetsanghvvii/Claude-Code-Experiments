@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --navy: #14365c;
-  --teal: #0f8b8d;
+  --plum: #2e2148;
+  --gold: #f5c947;
+  --brand: #624992;
 }
 
 html {
@@ -15,15 +16,14 @@ html.present {
 }
 body {
   background: #ffffff;
-  color: #1b2430;
-  font-family: Inter, system-ui, sans-serif;
+  color: #212121;
+  font-family: Poppins, Arial, system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.5;
-  font-feature-settings: 'cv11', 'ss01';
+  line-height: 1.55;
 }
 
 :focus-visible {
-  outline: 3px solid var(--teal);
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -34,14 +34,14 @@ body {
 }
 
  ::selection {
-  background: rgba(15, 139, 141, 0.2);
-  color: #14365c;
+  background: rgba(245, 201, 71, 0.45);
+  color: #212121;
 }
 input {
-  caret-color: var(--teal);
+  caret-color: var(--brand);
 }
 html {
-  scrollbar-color: #c5ccd6 transparent;
+  scrollbar-color: #cbc3d9 transparent;
 }
 
 .no-scrollbar {
@@ -108,3 +108,13 @@ html {
 html.present main {
   zoom: 1.12;
 }
+
+/* Birla Opus purple band used at the top of pages */
+.hero-band {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(245, 201, 71, 0.16) 0%, rgba(245, 201, 71, 0) 45%),
+    linear-gradient(135deg, #2e2148 0%, #4e3a76 55%, #624992 100%);
+}
+
+@keyframes chip-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+.chip-pulse { animation: chip-pulse 1.25s ease-in-out infinite; }

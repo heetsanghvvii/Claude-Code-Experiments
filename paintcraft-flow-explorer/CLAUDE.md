@@ -11,6 +11,7 @@ Rules:
 - Role first: role pages show plain steps; tap for before, with and after.
 - Colour is never the only signal: stage colour always sits next to the stage name.
 - Steps to leave out of the guide go in src/data/guide.json; never edit paintcraft.json.
+- Birla Opus look: purple #624992 for brand and selection, gold #F5C947 with ink text for the main action, Poppins. Tokens live in tailwind.config.js; stage colours come only from the JSON.
 - No em dashes or en dashes in UI text or docs.
 - Static app, no backend, no API keys, unless Heet asks.
 - Keep the repo private. Keep noindex on.

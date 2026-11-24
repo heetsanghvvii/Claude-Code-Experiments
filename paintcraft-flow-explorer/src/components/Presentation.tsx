@@ -25,9 +25,9 @@ export function PresentationBar({ index, onPrev, onNext, onExit }: { index: numb
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-[90] h-1.5 bg-line" aria-hidden>
-        <div className="h-full bg-teal transition-[width] duration-300" style={{ width: `${((index + 1) / FRAMES.length) * 100}%` }} />
+        <div className="h-full bg-brand transition-[width] duration-300" style={{ width: `${((index + 1) / FRAMES.length) * 100}%` }} />
       </div>
-      <div className="fixed bottom-4 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/95 p-1 pl-4 text-white shadow-2xl" role="toolbar" aria-label="Presentation controls">
+      <div className="fixed bottom-4 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-1 rounded-full bg-plum/95 p-1 pl-4 text-white shadow-2xl" role="toolbar" aria-label="Presentation controls">
         <span className="mr-2 whitespace-nowrap text-[14px] tabular-nums">
           {index + 1} of {FRAMES.length}: {f.label}
         </span>

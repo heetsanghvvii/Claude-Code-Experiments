@@ -13,11 +13,11 @@ export default function Modal({ title, onClose, children }: { title: string; onC
     };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-plum/40 p-4" onClick={onClose}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="drawer-in w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-start justify-between gap-4">
-          <h2 className="text-[20px] font-bold text-navy">{title}</h2>
-          <button type="button" onClick={onClose} className="tap -mr-2 -mt-2 rounded-lg text-[15px] font-semibold text-teal hover:bg-paper">
+          <h2 className="text-[20px] font-semibold text-plum">{title}</h2>
+          <button type="button" onClick={onClose} className="tap -mr-2 -mt-2 rounded-lg text-[15px] font-semibold text-brand hover:bg-paper">
             Close
           </button>
         </div>

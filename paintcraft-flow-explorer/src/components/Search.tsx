@@ -69,13 +69,13 @@ export default function Search({ inputId = 'pc-search' }: { inputId?: string }) 
             setOpen(false);
           }
         }}
-        className="h-11 w-full rounded-lg border border-line bg-paper pl-10 pr-3.5 text-[16px] text-ink transition-colors duration-150 placeholder:text-muted focus:border-teal focus:bg-white md:text-[15px]"
+        className="h-11 w-full rounded-lg border border-line bg-paper pl-10 pr-3.5 text-[16px] text-ink transition-colors duration-150 placeholder:text-muted focus:border-brand focus:bg-white md:text-[15px]"
         aria-expanded={open && results.length > 0}
         aria-controls={listId}
         role="combobox"
       />
       {open && q.trim().length >= 2 && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-12 z-[65] max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(20,54,92,0.2)] md:left-auto md:w-[440px]">
+        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-12 z-[65] max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(46,33,72,0.2)] md:left-auto md:w-[440px]">
           {results.length === 0 && <li className="px-3 py-3 text-[15px] text-muted">No steps match "{q.trim()}". Try a shorter word.</li>}
           {results.map((s, i) => (
             <li key={s.id} role="option" aria-selected={i === active}>

@@ -3,6 +3,7 @@ import { data, stageByKey, stepsInStage } from '../data/selectors';
 import type { StageKey, Step } from '../data/types';
 import { useSwipe } from '../lib';
 import { personaName } from './Bits';
+import { RoleBadge } from './Brand';
 import StepCard from './StepCard';
 
 export default function StagePanel({ k, persona, onOpen, onNext, onPrev }: { k: StageKey; persona: string | null; onOpen: (id: string) => void; onNext: () => void; onPrev: () => void }) {
@@ -22,35 +23,43 @@ export default function StagePanel({ k, persona, onOpen, onNext, onPrev }: { k: 
   const people = Array.from(new Set(stepsInStage(k).map((s) => s.p)));
 
   return (
-    <section ref={ref} aria-label={`${st.name} stage`} className="overflow-hidden rounded-2xl border border-line bg-white">
-      <header className="px-5 pb-5 pt-5 md:px-7" style={{ background: `linear-gradient(180deg, ${color}1c 0%, #fff 100%)` }}>
+    <section ref={ref} aria-label={`${st.name} stage`} className="overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_rgba(46,33,72,0.10)] ring-1 ring-line">
+      <header className="px-5 pb-5 pt-5 text-white md:px-8 md:pb-7 md:pt-7" style={{ background: `linear-gradient(0deg, rgba(0,0,0,0.16), rgba(0,0,0,0.16)), ${color}` }}>
         <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[22px] font-bold text-white md:h-14 md:w-14 md:text-[24px]" style={{ background: color }}>
-            {k}
-          </span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-[28px] font-semibold md:h-16 md:w-16 md:text-[32px]">{k}</span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-balance text-[24px] font-bold leading-tight tracking-[-0.01em] text-navy md:text-[30px]">{st.name}</h2>
-            {st.owner !== 'TBC' && <div className="mt-0.5 text-[15px] text-muted">Owner: <span className="font-semibold text-ink">{st.owner}</span></div>}
+            <h2 className="text-balance text-[24px] font-semibold leading-tight tracking-[-0.01em] md:text-[32px]">{st.name}</h2>
+            {st.owner !== 'TBC' && <div className="mt-0.5 text-[14px] text-white/85">Owner: {st.owner}</div>}
           </div>
         </div>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-white/80 px-4 py-3 ring-1 ring-line">
-            <dt className="text-[13px] font-semibold text-muted">Stage is done when</dt>
-            <dd className="mt-0.5 text-[16px] font-medium text-ink">{st.done}</dd>
+        <div className="mt-5 grid gap-4 md:grid-cols-[1.3fr_1fr]">
+          <div>
+            <div className="text-[13px] font-medium text-white/75">Stage is done when</div>
+            <div className="mt-0.5 text-[17px] font-medium leading-snug">{st.done}</div>
           </div>
-          <div className="rounded-xl bg-white/80 px-4 py-3 ring-1 ring-line">
-            <dt className="text-[13px] font-semibold text-muted">Who acts here</dt>
-            <dd className="mt-0.5 text-[16px] font-medium text-ink">{people.map(personaName).join(', ')}</dd>
+          <div>
+            <div className="text-[13px] font-medium text-white/75">Who acts here</div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {people.map((p) => (
+                <span key={p} className="flex items-center gap-1.5 rounded-full bg-white/15 py-0.5 pl-0.5 pr-2.5 text-[13px] font-medium">
+                  <RoleBadge role={p} size={22} onDark />
+                  {personaName(p)}
+                </span>
+              ))}
+            </div>
           </div>
-        </dl>
+        </div>
       </header>
 
-      <div className="grid gap-8 px-5 py-6 md:px-7 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-8 px-5 py-6 md:px-8 md:py-7 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           {groups.length === 0 && <p className="text-[16px] text-muted">This role has no steps in this stage. Pick All above to see everyone.</p>}
           {groups.map((g) => (
             <div key={g.p}>
-              <h3 className="mb-2 text-[16px] font-bold text-navy">{personaName(g.p)}</h3>
+              <h3 className="mb-2.5 flex items-center gap-2.5 text-[16px] font-semibold text-plum">
+                <RoleBadge role={g.p} size={30} />
+                {personaName(g.p)}
+              </h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {g.steps.map((s) => (
                   <StepCard key={s.id} step={s} onOpen={onOpen} />
@@ -62,16 +71,19 @@ export default function StagePanel({ k, persona, onOpen, onNext, onPrev }: { k: 
 
         {comms && (
           <aside>
-            <div className="rounded-xl bg-paper p-4">
-              <h3 className="mb-3 text-[17px] font-bold text-navy">The customer at this stage</h3>
+            <div className="rounded-2xl bg-lilac p-5">
+              <h3 className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold text-plum">
+                <RoleBadge role="Customer" size={30} you />
+                The customer at this stage
+              </h3>
               <dl className="space-y-3 text-[15px] leading-snug">
                 <div>
-                  <dt className="text-[13px] font-semibold text-muted">Customer does</dt>
+                  <dt className="text-[13px] font-medium text-brand">Customer does</dt>
                   <dd className="mt-0.5 text-ink">{comms.does}</dd>
                 </div>
                 <div>
-                  <dt className="text-[13px] font-semibold text-muted">Message to the customer</dt>
-                  <dd className="mt-0.5 text-ink">{comms.designed}</dd>
+                  <dt className="text-[13px] font-medium text-brand">Message to the customer</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{comms.designed}</dd>
                 </div>
               </dl>
             </div>

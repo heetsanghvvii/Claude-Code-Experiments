@@ -116,16 +116,20 @@ Role slugs: lower case, spaces to hyphens (`contact-center`, `tsm-gbd`). Role pa
 - "Present" button or the P key: full screen if allowed, slightly larger type, a progress bar at the top and a floating bar at the bottom with "3 of 18: label", Prev, Next and "Exit (Esc)". Arrow keys and Space move.
 - Frames: Start; Surveyor steps; Surveyor with the third step open; Surveyor walk through; Contractor steps; the 12 Journey stages; Guide.
 
-## 6. Design
+## 6. Design (Birla Opus look)
 
-- Calm internal tool. White background, navy `#14365C` for text and headings, teal `#0F8B8D` for actions and the current selection. Ink `#1B2430`, muted text `#5A6473`, lines `#E3E7ED`, soft panels `#F7F8FA`. Stage colours come only from the data.
-- Font: Inter from Google Fonts. Titles 30 to 42px, body 16px, nothing under 13px. Headings balanced; body lines no wider than about 65 characters.
-- Layout up to 1280px wide. Must work at 390px (phone), 1024px and 1440px (projector). Never any sideways page scroll; only the journey line and chip rows scroll sideways inside themselves (hide their scrollbars).
-- Taps: at least 44px targets. Visible teal focus ring. All of it keyboard operable.
-- Icons: one simple line icon set (2px stroke), drawn as inline SVG or from one icon library. No emoji, no text symbols as icons (no ›, ▶, ▾).
-- Motion only for state: card slide, step expand, sheet open, journey marker. 150 to 250ms, ease out. Turn it off under `prefers-reduced-motion`.
-- Do not use: small uppercase labels above headings, thick coloured left borders on cards, purple gradients, glass effects, illustrations, logos, or big number tiles.
-- Theme the details: teal-tinted text selection, teal caret, light scrollbars.
+- Colours, from the Birla Opus website: purple `#624992` for the brand, links, active navigation and selected items; gold `#F5C947` with ink `#212121` text for the main action on each screen (Play journey, Next step, Walk through my steps, Present); ink `#212121` for text; grey `#646464` for secondary text; off-white `#F9F7F7` and lilac `#F1ECF8` for soft panels; lines `#E7E4E4`. Page tops use a purple band: a gradient from `#2E2148` through `#4E3A76` to `#624992`, white text. Stage colours come only from the data.
+- Font: Poppins from Google Fonts (400, 500, 600). Headings 600, not 700 or 800. Titles 30 to 52px, body 16px, nothing under 12px.
+- **Journey colour bar:** 12 thin segments in journey order, coloured with the stage colour where a role acts and faint lilac elsewhere. Put it on every role card on Start (with "N steps in M stages" under it), and large in the role page header, where each coloured segment shows its stage letter and is tappable.
+- **Role page:** purple header with an initials badge for the role (CU, CC, SV, GB, DL, CT, CA, TQ, FN, SY, DP), the name, description, "You act in N steps across M of 12 stages" and the colour bar. Each stage section starts with a full-width colour chip: the stage colour, the big letter on a slightly darker block, the stage name and "Done when: ...". Each step card shows under its text "From <roles>" and "To <roles>" (from the before and after rule), visible without tapping.
+- **Journey:** the 12 stages as a row of paint chips: coloured top with the big letter, white bottom with name and "N steps" (M says "Alongside X"). The selected chip lifts with a purple ring. The stage panel header is filled with the stage colour, with "Stage is done when" and "Who acts here" as badge pills.
+- On stage colours, add a 16% black wash behind white text so it stays readable on the amber stages.
+- Layout up to 1240px wide. Must work at 390px, 1024px and 1440px. Never any sideways page scroll; only chip rows scroll sideways (hidden scrollbars).
+- Taps at least 44px. Visible purple focus ring. Keyboard operable.
+- Icons: one simple line icon set (2px stroke), inline SVG or one library. No emoji, no text symbols as icons.
+- Motion only for state, 150 to 250ms, ease out; off under `prefers-reduced-motion`.
+- Do not use: small uppercase labels above headings, thick coloured left borders on cards, glass effects, illustrations, the Birla Opus logo, or big number tiles.
+- Text selection in gold at 45%, caret in purple.
 
 ## 7. Files
 

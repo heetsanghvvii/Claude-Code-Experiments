@@ -98,10 +98,19 @@ Removed from the app (still in the data and the selectors): Overview, Gaps, Deci
 
 Hidden steps: p1b ("Told a date only, not what the visit is for") and e2b ("GBD gets it on WhatsApp only. FA is not sent it") describe a fault, not an action, so src/data/guide.json leaves them out of the guide. paintcraft.json is unchanged.
 
+## 5a. v3 design (24 Nov 2026): Birla Opus look
+- Palette read from birlaopus.com CSS: purple #624992 (brand, links, active nav, selection), gold #F5C947 with ink text (main actions: Play, Next step, Walk through, Present), ink #212121, grey #646464, off-white #F9F7F7, lines #E7E4E4. Derived: plum #2E2148 and #4E3A76 for the purple band, lilac #F1ECF8 for soft panels. Font: Poppins (Google Fonts), as on the Birla Opus site. Inter is no longer used. No logo, per the brief.
+- Journey colour bar: the 12 stages as segments, coloured where a role acts. On every role card on Start, and large and tappable in the role page header.
+- Role page: purple header with role badge and colour bar; stage sections headed by a colour chip with the finish line; every step card shows From and To roles without a tap; tap for the full before, with and after.
+- Journey: purple header with gold Play; the 12 stages as colour chips (replaces the transit line); stage panel with a full-colour header and role badges.
+- Role initials badges (CU, CC, SV, GB, DL, CT, CA, TQ, FN, SY, DP) are UI labels, not data.
+- Stage colours stay exactly as in the JSON; headers add a 16% dark wash so white text passes contrast on the amber stages.
+- Impeccable detector: 0 findings.
+
 ## 6. Known issues and shortcuts taken
 - Dependencies: react, react-dom; dev: vite, @vitejs/plugin-react, typescript, tailwindcss 3, postcss, autoprefixer, vitest, tsx, @types/*.
 - Presentation mode enlarges type with CSS `zoom` on main.
-- Inter loads from Google Fonts; offline it falls back to the system font.
+- Poppins loads from Google Fonts; offline it falls back to Arial.
 - Step text is shown as written in the data. Some lines still read as today's state (for example "Follows up dealers with pending invoices, without a list"); rewriting them needs Heet.
 
 ## 7. Deviations from the original brief
@@ -134,6 +143,7 @@ Hidden steps: p1b ("Told a date only, not what the visit is for") and e2b ("GBD 
 ## Changelog
 - Phase 1: scaffold, verbatim data, types, selectors, validate script, 13 selector tests, CLAUDE.md.
 - Phase 2: Start and role pages, levels 1 to 3, remembered role and toggle.
+- v3 (24 Nov): Birla Opus palette and Poppins, colour bar, colour chip stages, always-visible From and To, stage chip rail.
 - v2 (24 Nov): ready guide. Discussion content removed, bottom tab bar, walk-through mode, stage strip, swipe, Guide with PDF word list.
 - Phase 3: Overview, Journey with play and drawer, Gaps, Decisions, Rules, Contractors, Dispatcher, How to read, search.
 - Phase 4: design pass: transit line with M branch above X, card polish, checked at 390, 1024 and 1440px.

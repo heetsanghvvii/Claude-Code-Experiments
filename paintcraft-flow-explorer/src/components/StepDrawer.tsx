@@ -37,7 +37,7 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
         <ul className="space-y-2">
           {steps.map((s) => (
             <li key={s.id}>
-              <button type="button" onClick={() => onOpen(s.id)} className="tap flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left transition-colors duration-150 hover:border-teal">
+              <button type="button" onClick={() => onOpen(s.id)} className="tap flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left transition-colors duration-150 hover:border-brand">
                 <span className="flex-1">
                   <span className="block text-[13px] font-semibold text-muted">{personaName(s.p)}</span>
                   <span className="block text-[15px] text-ink">{plainText(s.t)}</span>
@@ -53,7 +53,7 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
 
   return (
     <div className="fixed inset-0 z-[60]" role="presentation">
-      <div className="fade-in absolute inset-0 bg-navy/30" onClick={onClose} />
+      <div className="fade-in absolute inset-0 bg-plum/30" onClick={onClose} />
       <aside
         ref={ref}
         tabIndex={-1}
@@ -68,7 +68,7 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <StageLetter k={step.stage} size={30} />
-              <span className="text-[15px] font-semibold text-navy">{stage.name}</span>
+              <span className="text-[15px] font-semibold text-plum">{stage.name}</span>
             </div>
             <button type="button" onClick={onClose} className="tap -mr-2 flex items-center justify-center rounded-lg text-muted hover:bg-paper" aria-label="Close">
               <Icon name="close" />
@@ -77,20 +77,20 @@ export default function StepDrawer({ stepId, onClose, onOpen }: { stepId: string
         </div>
         <div className="space-y-6 px-5 py-5">
           <div>
-            <div className="text-[14px] font-semibold text-teal">{personaName(step.p)}</div>
+            <div className="text-[14px] font-semibold text-brand">{personaName(step.p)}</div>
             <p className="mt-1 text-[20px] font-semibold leading-snug text-ink">{plainText(step.t)}</p>
           </div>
           {list('With them in this step', n.withYou, 'No one else acts in this step.')}
           {list('Before', n.before, 'This is where the journey starts.')}
           {list('After', n.after, 'This is the end of the journey.')}
           {deeper && step.sid && (
-            <button type="button" onClick={() => openDeeper(step.sid!)} className="tap flex w-full items-center justify-between rounded-lg border border-teal px-4 py-2.5 text-left text-[15px] font-semibold text-teal transition-colors duration-150 hover:bg-teal hover:text-white">
+            <button type="button" onClick={() => openDeeper(step.sid!)} className="tap flex w-full items-center justify-between rounded-lg border border-brand px-4 py-2.5 text-left text-[15px] font-semibold text-brand transition-colors duration-150 hover:bg-brand hover:text-white">
               Go deeper: {deeper}
               <Icon name="chevron-right" size={18} />
             </button>
           )}
           {step.p !== 'System' && (
-            <button type="button" onClick={() => go(`role-${roleSlug(step.p)}`, { open: step.id })} className="tap flex w-full items-center justify-between rounded-lg bg-paper px-4 text-left text-[15px] font-semibold text-navy transition-colors duration-150 hover:bg-line">
+            <button type="button" onClick={() => go(`role-${roleSlug(step.p)}`, { open: step.id })} className="tap flex w-full items-center justify-between rounded-lg bg-paper px-4 text-left text-[15px] font-semibold text-plum transition-colors duration-150 hover:bg-line">
               See all {step.p} steps
               <Icon name="chevron-right" size={18} />
             </button>

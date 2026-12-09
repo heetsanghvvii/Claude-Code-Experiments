@@ -366,6 +366,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func announce() {
         setTriggers()
         if !active { buzz(1, strong: true) } else if mode == .media { buzz(active ? 2 : 1) } else { buzz(1) }
+        let ax = AXIsProcessTrusted()
+        plog("announce active=\(active) mode=\(mode) accessibility=\(ax)")
+        if active && !ax {
+            hud.show(symbol: "exclamationmark.triangle.fill", text: "Needs permission", detail: "Settings › Accessibility › turn on PadSeek", color: .systemOrange)
+            return
+        }
         if !active {
             hud.show(symbol: "gamecontroller.fill", text: "Mouse mode off", detail: "Press Options + Create to turn on", color: .systemGray)
         } else if mode == .media {

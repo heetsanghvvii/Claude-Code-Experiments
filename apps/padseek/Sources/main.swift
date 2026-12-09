@@ -28,7 +28,7 @@ func plog(_ msg: String) {
     else { try? line.write(to: url, atomically: true, encoding: .utf8) }
 }
 
-enum Key: CGKeyCode { case left = 123, right = 124, down = 125, up = 126, space = 49 }
+enum Key: CGKeyCode { case left = 123, right = 124, down = 125, up = 126, space = 49, f = 3 }
 enum Mode { case media, mouse }
 
 final class KeyRepeater {
@@ -212,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         for line in ["Options + Create together: turn on / off",
                      "Options alone: switch Media / Mouse",
-                     "Media: D-pad seek & volume, X play/pause",
+                     "Media: D-pad seek & volume, X play/pause, ○ fullscreen",
                      "Mouse: left stick move, right stick scroll, X click, □ right click"] {
             menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
         }
@@ -302,6 +302,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .mouse: self.mouseButton(left: true, down: pressed)
             }
         }
+        // Circle = buttonB: fullscreen in Media mode ("f" works in YouTube, Netflix, VLC, most web players)
+        p.buttonB.pressedChangedHandler = { [weak self] _, _, pressed in
+            guard let self = self, pressed, self.active, self.mode == .media else { return }
+            self.tap(.f)
+        }
         p.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in
             guard let self = self, self.active, self.mode == .mouse else { return }
             self.mouseButton(left: false, down: pressed)
@@ -375,7 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !active {
             hud.show(symbol: "gamecontroller.fill", text: "Mouse mode off", detail: "Press Options + Create to turn on", color: .systemGray)
         } else if mode == .media {
-            hud.show(symbol: "play.fill", text: "Media mode on", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
+            hud.show(symbol: "play.fill", text: "Media mode on", detail: "X plays / pauses  ·  ○ fullscreen", color: .systemBlue)
         } else {
             hud.show(symbol: "cursorarrow", text: "Mouse mode on", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
         }

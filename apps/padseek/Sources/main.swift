@@ -1,6 +1,7 @@
 import AppKit
 import GameController
 import ApplicationServices
+import CoreHaptics
 
 // PadSeek: PS5 DualSense -> media + mouse control on macOS.
 //
@@ -41,9 +42,26 @@ final class NotchPanel: NSPanel {
     override func constrainFrameRect(_ r: NSRect, to s: NSScreen?) -> NSRect { r }
 }
 
+// Black shape with square top (merges into the notch) and rounded bottom corners.
+final class IslandView: NSView {
+    override func draw(_ dirty: NSRect) {
+        let b = bounds, rad = min(22, b.height / 2)
+        let p = NSBezierPath()
+        p.move(to: NSPoint(x: b.minX, y: b.maxY))
+        p.line(to: NSPoint(x: b.maxX, y: b.maxY))
+        p.line(to: NSPoint(x: b.maxX, y: b.minY + rad))
+        p.appendArc(withCenter: NSPoint(x: b.maxX - rad, y: b.minY + rad), radius: rad, startAngle: 0, endAngle: 270, clockwise: true)
+        p.line(to: NSPoint(x: b.minX + rad, y: b.minY))
+        p.appendArc(withCenter: NSPoint(x: b.minX + rad, y: b.minY + rad), radius: rad, startAngle: 270, endAngle: 180, clockwise: true)
+        p.close()
+        NSColor.black.setFill()
+        p.fill()
+    }
+}
+
 final class ModeHUD {
     let panel: NotchPanel
-    let bg = NSView()
+    let bg = IslandView()
     let content = NSView()
     let icon = NSTextField(labelWithString: "")
     let title = NSTextField(labelWithString: "")
@@ -61,12 +79,7 @@ final class ModeHUD {
         panel.level = .screenSaver
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        bg.wantsLayer = true
-        bg.layer?.backgroundColor = NSColor.black.cgColor
-        bg.layer?.cornerRadius = 22
-        bg.layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         panel.contentView = bg
-        content.autoresizingMask = [.minYMargin]
         bg.addSubview(content)
         icon.font = .systemFont(ofSize: 30)
         title.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -82,18 +95,20 @@ final class ModeHUD {
         guard let sc = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main
         else { return }
         let f = sc.frame
-        var notchW: CGFloat = 160, notchH: CGFloat = 0
+        var notchW: CGFloat = 160, notchH: CGFloat = 0, mid = f.midX
         if #available(macOS 12.0, *), sc.safeAreaInsets.top > 0,
            let l = sc.auxiliaryTopLeftArea, let r = sc.auxiliaryTopRightArea {
-            notchW = f.width - l.width - r.width
+            notchW = r.minX - l.maxX          // real notch edges, not screen centre
+            mid = f.minX + (l.maxX + r.minX) / 2
             notchH = sc.safeAreaInsets.top
         }
         let w = max(notchW + 140, 330), cardH: CGFloat = 64, h = notchH + cardH
-        let open = NSRect(x: f.midX - w / 2, y: f.maxY - h, width: w, height: h)
-        notchRect = NSRect(x: f.midX - notchW / 2, y: f.maxY - max(notchH, 1), width: notchW, height: max(notchH, 1))
+        let open = NSRect(x: mid - w / 2, y: f.maxY - h, width: w, height: h)
+        notchRect = NSRect(x: mid - notchW / 2, y: f.maxY - max(notchH, 1), width: notchW, height: max(notchH, 1))
 
-        // Lay out the card at full size, below the notch.
-        content.frame = NSRect(x: 0, y: 0, width: w, height: cardH)
+        // Card content lives in the strip below the notch; it is placed once the
+        // island has finished growing (and is invisible while it grows).
+        let contentFrame = NSRect(x: 0, y: 0, width: w, height: cardH)
         icon.stringValue = i
         icon.frame = NSRect(x: 18, y: 14, width: 40, height: 38)
         title.stringValue = text
@@ -113,6 +128,7 @@ final class ModeHUD {
             ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 1.25, 0.4, 1) // slight bounce
             panel.animator().setFrame(open, display: true)
         }, completionHandler: { [weak self] in
+            self?.content.frame = contentFrame
             NSAnimationContext.runAnimationGroup { $0.duration = 0.15; self?.content.animator().alphaValue = 1 }
         })
 
@@ -130,6 +146,12 @@ final class ModeHUD {
             })
         }
         hideWork = work
+        if CommandLine.arguments.contains("--hud-demo") {  // test hook: keep it up
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.content.frame = contentFrame; self?.content.alphaValue = 1
+            }
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
     }
 }
@@ -180,6 +202,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(disconnected(_:)), name: .GCControllerDidDisconnect, object: nil)
         GCController.startWirelessControllerDiscovery(completionHandler: nil)
         GCController.controllers().forEach(attach)
+
+        // Test hook: `PadSeek --hud-demo` shows the popup without a controller.
+        if CommandLine.arguments.contains("--hud-demo") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.active = true; self?.announce()
+            }
+        }
 
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.mouseTick() }
         refresh()
@@ -268,7 +297,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         announce()
     }
 
+    // Small buzz in the controller: two taps = on, one long tap = off, one tap = mode switch.
+    var hapticEngine: CHHapticEngine?
+    func buzz(_ taps: Int, strong: Bool = false) {
+        guard let c = controller else { return }
+        if hapticEngine == nil {
+            hapticEngine = c.haptics?.createEngine(withLocality: .default)
+            hapticEngine?.isAutoShutdownEnabled = true
+        }
+        guard let engine = hapticEngine else { return }
+        let events = (0..<taps).map { i in
+            CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: strong ? 0.9 : 0.6),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)],
+                relativeTime: Double(i) * 0.14, duration: strong ? 0.18 : 0.07)
+        }
+        do {
+            try engine.start()
+            try engine.makePlayer(with: CHHapticPattern(events: events, parameters: [])).start(atTime: 0)
+        } catch { hapticEngine = nil }
+    }
+
+    // Adaptive triggers: normal when off, light resistance in Media, firmer in Mouse,
+    // so you can feel which mode you're in.
+    func setTriggers() {
+        guard let ds = controller?.physicalInputProfile as? GCDualSenseGamepad else { return }
+        for t in [ds.leftTrigger, ds.rightTrigger] {
+            if !active { t.setModeOff() }
+            else if mode == .media { t.setModeFeedbackWithStartPosition(0.0, resistiveStrength: 0.25) }
+            else { t.setModeFeedbackWithStartPosition(0.0, resistiveStrength: 0.6) }
+        }
+    }
+
     func announce() {
+        setTriggers()
+        if !active { buzz(1, strong: true) } else if mode == .media { buzz(active ? 2 : 1) } else { buzz(1) }
         if !active {
             hud.show(icon: "🎮", text: "PadSeek off", detail: "Press Options + Create to turn on", color: .gray)
         } else if mode == .media {

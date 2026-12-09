@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var repeaters: [Key: KeyRepeater] = [:]
     var mouseTimer: Timer?
     var leftDown = false
+    var rightDown = false
     var scrollAccum: Double = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -89,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func disconnected(_ n: Notification) {
         if (n.object as? GCController) === controller { controller = nil; pad = nil }
         releaseAll()
+        active = false  // safety: always come back Off after a disconnect
         refresh()
     }
 
@@ -154,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func releaseAll() {
         repeaters.values.forEach { $0.stop() }
         if leftDown { mouseButton(left: true, down: false) }
+        if rightDown { mouseButton(left: false, down: false) }
     }
 
     // MARK: Output
@@ -176,7 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func mouseButton(left: Bool, down: Bool) {
         guard trusted() else { return }
         let type: CGEventType = left ? (down ? .leftMouseDown : .leftMouseUp) : (down ? .rightMouseDown : .rightMouseUp)
-        if left { leftDown = down }
+        if left { leftDown = down } else { rightDown = down }
         CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: cursor(),
                 mouseButton: left ? .left : .right)?.post(tap: .cghidEventTap)
     }
@@ -192,9 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             var pt = cursor()
             pt.x += CGFloat(x / mag * speed)
             pt.y -= CGFloat(y / mag * speed)
-            let b = NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
-            pt.x = min(max(pt.x, b.minX), b.maxX - 1)
-            pt.y = min(max(pt.y, b.minY), b.maxY - 1)
+            pt = clampToDisplays(pt)
             CGEvent(mouseEventSource: nil, mouseType: leftDown ? .leftMouseDragged : .mouseMoved,
                     mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
         }
@@ -206,6 +207,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
                     wheel1: dy, wheel2: dx, wheel3: 0)?.post(tap: .cghidEventTap)
         }
+    }
+
+    // Keep the point on a real display. Uses CG (top-left origin) display bounds,
+    // which match CGEvent coordinates, and snaps to the nearest display so the
+    // cursor never lands in the gaps between screens of different sizes.
+    func clampToDisplays(_ p: CGPoint) -> CGPoint {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(16, &ids, &count) == .success, count > 0 else { return p }
+        var best = p, bestDist = Double.infinity
+        for id in ids.prefix(Int(count)) {
+            let b = CGDisplayBounds(id)
+            let c = CGPoint(x: min(max(p.x, b.minX), b.maxX - 1), y: min(max(p.y, b.minY), b.maxY - 1))
+            let d = Double(hypot(c.x - p.x, c.y - p.y))
+            if d < bestDist { bestDist = d; best = c }
+            if d == 0 { break }
+        }
+        return best
     }
 
     // MARK: UI

@@ -2,12 +2,19 @@
 
 Menu bar app: PS5 DualSense controls video seeking on macOS.
 
+Starts OFF. Light bar: grey = off, blue = media, green = mouse.
+
 | Input | Action |
 |---|---|
-| Left stick left / right | Back / forward 5s (1x Arrow key) |
-| Right stick left / right | Back / forward 10s (2x Arrow key) |
-
-Hold the stick to keep seeking. Works in YouTube, browser video players, QuickTime, IINA, and anything where Arrow = 5s.
+| L1 + R1 | Turn on / off |
+| Options | Switch Media / Mouse mode |
+| **Media** D-pad left / right | Seek back / forward (Arrow keys, hold to repeat) |
+| **Media** D-pad up / down | Volume (Up / Down arrow) |
+| **Media** X | Play / pause (Space) |
+| **Mouse** Left stick | Move cursor |
+| **Mouse** Right stick | Scroll |
+| **Mouse** X | Left click (hold to drag) |
+| **Mouse** Square | Right click |
 
 ## Install
 1. Download the `PadSeek` artifact from the latest "Build PadSeek (macOS)" GitHub Actions run, unzip it (twice), drag `PadSeek.app` to Applications.

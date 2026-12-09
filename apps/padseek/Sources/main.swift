@@ -42,17 +42,26 @@ final class NotchPanel: NSPanel {
     override func constrainFrameRect(_ r: NSRect, to s: NSScreen?) -> NSRect { r }
 }
 
-// Black shape with square top (merges into the notch) and rounded bottom corners.
+// Apple-style island: concave "ears" where it meets the top of the screen
+// (like the real notch) and big continuous (squircle) bottom corners.
 final class IslandView: NSView {
+    static let ear: CGFloat = 10
     override func draw(_ dirty: NSRect) {
-        let b = bounds, rad = min(22, b.height / 2)
+        let b = bounds, f = IslandView.ear
+        let R = min(30, (b.height - f) / 2), k: CGFloat = 0.45
         let p = NSBezierPath()
         p.move(to: NSPoint(x: b.minX, y: b.maxY))
-        p.line(to: NSPoint(x: b.maxX, y: b.maxY))
-        p.line(to: NSPoint(x: b.maxX, y: b.minY + rad))
-        p.appendArc(withCenter: NSPoint(x: b.maxX - rad, y: b.minY + rad), radius: rad, startAngle: 0, endAngle: 270, clockwise: true)
-        p.line(to: NSPoint(x: b.minX + rad, y: b.minY))
-        p.appendArc(withCenter: NSPoint(x: b.minX + rad, y: b.minY + rad), radius: rad, startAngle: 270, endAngle: 180, clockwise: true)
+        p.curve(to: NSPoint(x: b.minX + f, y: b.maxY - f),
+                controlPoint1: NSPoint(x: b.minX + f, y: b.maxY), controlPoint2: NSPoint(x: b.minX + f, y: b.maxY))
+        p.line(to: NSPoint(x: b.minX + f, y: b.minY + R))
+        p.curve(to: NSPoint(x: b.minX + f + R, y: b.minY),
+                controlPoint1: NSPoint(x: b.minX + f, y: b.minY + R * k), controlPoint2: NSPoint(x: b.minX + f + R * k, y: b.minY))
+        p.line(to: NSPoint(x: b.maxX - f - R, y: b.minY))
+        p.curve(to: NSPoint(x: b.maxX - f, y: b.minY + R),
+                controlPoint1: NSPoint(x: b.maxX - f - R * k, y: b.minY), controlPoint2: NSPoint(x: b.maxX - f, y: b.minY + R * k))
+        p.line(to: NSPoint(x: b.maxX - f, y: b.maxY - f))
+        p.curve(to: NSPoint(x: b.maxX, y: b.maxY),
+                controlPoint1: NSPoint(x: b.maxX - f, y: b.maxY), controlPoint2: NSPoint(x: b.maxX - f, y: b.maxY))
         p.close()
         NSColor.black.setFill()
         p.fill()
@@ -63,7 +72,8 @@ final class ModeHUD {
     let panel: NotchPanel
     let bg = IslandView()
     let content = NSView()
-    let icon = NSTextField(labelWithString: "")
+    let iconBG = NSView()
+    let icon = NSImageView()
     let title = NSTextField(labelWithString: "")
     let subtitle = NSTextField(labelWithString: "")
     let dot = NSView()
@@ -81,42 +91,51 @@ final class ModeHUD {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = bg
         bg.addSubview(content)
-        icon.font = .systemFont(ofSize: 30)
+        iconBG.wantsLayer = true
+        iconBG.layer?.cornerRadius = 20
+        icon.imageScaling = .scaleProportionallyUpOrDown
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.textColor = .white
         subtitle.font = .systemFont(ofSize: 12)
         subtitle.textColor = NSColor(white: 0.65, alpha: 1)
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 6
-        [icon, title, subtitle, dot].forEach(content.addSubview)
+        [iconBG, icon, title, subtitle, dot].forEach(content.addSubview)
     }
 
-    func show(icon i: String, text: String, detail: String, color: NSColor) {
+    func show(symbol: String, text: String, detail: String, color: NSColor) {
         guard let sc = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main
         else { return }
-        let f = sc.frame
-        var notchW: CGFloat = 160, notchH: CGFloat = 0, mid = f.midX
+        let sf = sc.frame
+        var notchW: CGFloat = 160, notchH: CGFloat = 0, mid = sf.midX
         if #available(macOS 12.0, *), sc.safeAreaInsets.top > 0,
            let l = sc.auxiliaryTopLeftArea, let r = sc.auxiliaryTopRightArea {
             notchW = r.minX - l.maxX          // real notch edges, not screen centre
-            mid = f.minX + (l.maxX + r.minX) / 2
+            mid = sf.minX + (l.maxX + r.minX) / 2
             notchH = sc.safeAreaInsets.top
         }
-        let w = max(notchW + 140, 330), cardH: CGFloat = 64, h = notchH + cardH
-        let open = NSRect(x: mid - w / 2, y: f.maxY - h, width: w, height: h)
-        notchRect = NSRect(x: mid - notchW / 2, y: f.maxY - max(notchH, 1), width: notchW, height: max(notchH, 1))
+        let f = IslandView.ear
+        let w = max(notchW + 160, 340) + f * 2, cardH: CGFloat = 70, h = notchH + cardH
+        let open = NSRect(x: mid - w / 2, y: sf.maxY - h, width: w, height: h)
+        notchRect = NSRect(x: mid - notchW / 2 - f, y: sf.maxY - max(notchH, 1), width: notchW + f * 2, height: max(notchH, 1))
 
         // Card content lives in the strip below the notch; it is placed once the
         // island has finished growing (and is invisible while it grows).
-        let contentFrame = NSRect(x: 0, y: 0, width: w, height: cardH)
-        icon.stringValue = i
-        icon.frame = NSRect(x: 18, y: 14, width: 40, height: 38)
+        let contentFrame = NSRect(x: f, y: 0, width: w - f * 2, height: cardH)
+        let cw = w - f * 2
+        let cfg = NSImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: text)?.withSymbolConfiguration(cfg)
+        icon.contentTintColor = color
+        iconBG.layer?.backgroundColor = color.withAlphaComponent(0.22).cgColor
+        iconBG.frame = NSRect(x: 26, y: 16, width: 40, height: 40)
+        icon.frame = iconBG.frame.insetBy(dx: 9, dy: 9)
         title.stringValue = text
-        title.frame = NSRect(x: 64, y: 32, width: w - 110, height: 20)
+        title.frame = NSRect(x: 78, y: 34, width: cw - 130, height: 20)
         subtitle.stringValue = detail
-        subtitle.frame = NSRect(x: 64, y: 13, width: w - 110, height: 17)
+        subtitle.frame = NSRect(x: 78, y: 15, width: cw - 130, height: 17)
         dot.layer?.backgroundColor = color.cgColor
-        dot.frame = NSRect(x: w - 34, y: 26, width: 12, height: 12)
+        dot.frame = NSRect(x: cw - 40, y: 30, width: 10, height: 10)
+        dot.layer?.cornerRadius = 5
 
         hideWork?.cancel()
         if !panel.isVisible { panel.setFrame(notchRect, display: false) }
@@ -333,11 +352,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setTriggers()
         if !active { buzz(1, strong: true) } else if mode == .media { buzz(active ? 2 : 1) } else { buzz(1) }
         if !active {
-            hud.show(icon: "🎮", text: "PadSeek off", detail: "Press Options + Create to turn on", color: .gray)
+            hud.show(symbol: "gamecontroller.fill", text: "PadSeek off", detail: "Press Options + Create to turn on", color: .systemGray)
         } else if mode == .media {
-            hud.show(icon: "🎬", text: "Media mode", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
+            hud.show(symbol: "play.fill", text: "Media mode", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
         } else {
-            hud.show(icon: "🖱️", text: "Mouse mode", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
+            hud.show(symbol: "cursorarrow", text: "Mouse mode", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
         }
     }
 

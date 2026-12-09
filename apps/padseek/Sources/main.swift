@@ -4,8 +4,8 @@ import ApplicationServices
 
 // PadSeek: PS5 DualSense -> media + mouse control on macOS.
 //
-// L1 + R1 together   : turn PadSeek ON / OFF (starts OFF)
-// Options            : switch Media mode <-> Mouse mode
+// Options + Create   : turn PadSeek ON / OFF together (starts OFF)
+// Options alone      : switch Media mode <-> Mouse mode (on release)
 //
 // Media mode
 //   D-pad left/right : Left/Right arrow (seek back/forward, hold to repeat)
@@ -34,7 +34,108 @@ final class KeyRepeater {
     func stop() { timer?.invalidate(); timer = nil }
 }
 
+// Dynamic-Island-style popup, like the iPhone AirPods-connected card:
+// the black notch grows down into a rounded card showing the mode, then
+// shrinks back into the notch. Without a notch it drops from the top centre.
+final class NotchPanel: NSPanel {
+    override func constrainFrameRect(_ r: NSRect, to s: NSScreen?) -> NSRect { r }
+}
+
+final class ModeHUD {
+    let panel: NotchPanel
+    let bg = NSView()
+    let content = NSView()
+    let icon = NSTextField(labelWithString: "")
+    let title = NSTextField(labelWithString: "")
+    let subtitle = NSTextField(labelWithString: "")
+    let dot = NSView()
+    var hideWork: DispatchWorkItem?
+    var notchRect = NSRect.zero
+
+    init() {
+        panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                           backing: .buffered, defer: true)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .screenSaver
+        panel.ignoresMouseEvents = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        bg.wantsLayer = true
+        bg.layer?.backgroundColor = NSColor.black.cgColor
+        bg.layer?.cornerRadius = 22
+        bg.layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        panel.contentView = bg
+        content.autoresizingMask = [.minYMargin]
+        bg.addSubview(content)
+        icon.font = .systemFont(ofSize: 30)
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.textColor = .white
+        subtitle.font = .systemFont(ofSize: 12)
+        subtitle.textColor = NSColor(white: 0.65, alpha: 1)
+        dot.wantsLayer = true
+        dot.layer?.cornerRadius = 6
+        [icon, title, subtitle, dot].forEach(content.addSubview)
+    }
+
+    func show(icon i: String, text: String, detail: String, color: NSColor) {
+        guard let sc = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main
+        else { return }
+        let f = sc.frame
+        var notchW: CGFloat = 160, notchH: CGFloat = 0
+        if #available(macOS 12.0, *), sc.safeAreaInsets.top > 0,
+           let l = sc.auxiliaryTopLeftArea, let r = sc.auxiliaryTopRightArea {
+            notchW = f.width - l.width - r.width
+            notchH = sc.safeAreaInsets.top
+        }
+        let w = max(notchW + 140, 330), cardH: CGFloat = 64, h = notchH + cardH
+        let open = NSRect(x: f.midX - w / 2, y: f.maxY - h, width: w, height: h)
+        notchRect = NSRect(x: f.midX - notchW / 2, y: f.maxY - max(notchH, 1), width: notchW, height: max(notchH, 1))
+
+        // Lay out the card at full size, below the notch.
+        content.frame = NSRect(x: 0, y: 0, width: w, height: cardH)
+        icon.stringValue = i
+        icon.frame = NSRect(x: 18, y: 14, width: 40, height: 38)
+        title.stringValue = text
+        title.frame = NSRect(x: 64, y: 32, width: w - 110, height: 20)
+        subtitle.stringValue = detail
+        subtitle.frame = NSRect(x: 64, y: 13, width: w - 110, height: 17)
+        dot.layer?.backgroundColor = color.cgColor
+        dot.frame = NSRect(x: w - 34, y: 26, width: 12, height: 12)
+
+        hideWork?.cancel()
+        if !panel.isVisible { panel.setFrame(notchRect, display: false) }
+        content.alphaValue = 0
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.32
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 1.25, 0.4, 1) // slight bounce
+            panel.animator().setFrame(open, display: true)
+        }, completionHandler: { [weak self] in
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; self?.content.animator().alphaValue = 1 }
+        })
+
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            NSAnimationContext.runAnimationGroup({ ctx in
+                ctx.duration = 0.12
+                self.content.animator().alphaValue = 0
+            }, completionHandler: {
+                NSAnimationContext.runAnimationGroup({ ctx in
+                    ctx.duration = 0.28
+                    ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                    self.panel.animator().setFrame(self.notchRect, display: true)
+                }, completionHandler: { self.panel.orderOut(nil) })
+            })
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let hud = ModeHUD()
     var statusItem: NSStatusItem!
     var statusLine: NSMenuItem!
     var modeLine: NSMenuItem!
@@ -48,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var leftDown = false
     var rightDown = false
     var scrollAccum: Double = 0
+    var comboFired = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -57,8 +159,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(statusLine)
         menu.addItem(modeLine)
         menu.addItem(.separator())
-        for line in ["L1 + R1: turn on / off",
-                     "Options: switch Media / Mouse",
+        for line in ["Options + Create together: turn on / off",
+                     "Options alone: switch Media / Mouse",
                      "Media: D-pad seek & volume, X play/pause",
                      "Mouse: left stick move, right stick scroll, X click, □ right click"] {
             menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
@@ -99,18 +201,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller = c
         pad = p
 
-        let combo: GCControllerButtonValueChangedHandler = { [weak self] _, _, _ in
-            guard let self = self, let p = self.pad else { return }
-            if p.leftShoulder.isPressed && p.rightShoulder.isPressed { self.toggleActive() }
-        }
-        p.leftShoulder.pressedChangedHandler = { b, v, pressed in if pressed { combo(b, v, pressed) } }
-        p.rightShoulder.pressedChangedHandler = { b, v, pressed in if pressed { combo(b, v, pressed) } }
+        // Options = buttonMenu, Create = buttonOptions on a DualSense.
+        // Options + Create together toggles on/off. Options alone switches mode,
+        // but only on release and only if Create wasn't part of the press.
+        let create = p.buttonOptions
+        create?.preferredSystemGestureState = .disabled  // stop Create taking screenshots
+        p.buttonHome?.preferredSystemGestureState = .disabled
+        p.buttonMenu.preferredSystemGestureState = .disabled
 
         p.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in
-            guard let self = self, pressed, self.active else { return }
-            self.releaseAll()
-            self.mode = (self.mode == .media) ? .mouse : .media
-            self.refresh()
+            guard let self = self else { return }
+            if pressed {
+                self.comboFired = false
+                if create?.isPressed == true { self.comboFired = true; self.toggleActive() }
+            } else if !self.comboFired && self.active {
+                self.releaseAll()
+                self.mode = (self.mode == .media) ? .mouse : .media
+                self.refresh()
+                self.announce()
+            }
+        }
+        create?.pressedChangedHandler = { [weak self] _, _, pressed in
+            guard let self = self, pressed, self.pad?.buttonMenu.isPressed == true, !self.comboFired else { return }
+            self.comboFired = true
+            self.toggleActive()
         }
 
         p.dpad.left.pressedChangedHandler = dpadHandler(.left)
@@ -151,6 +265,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         releaseAll()
         if active { mode = .media }
         refresh()
+        announce()
+    }
+
+    func announce() {
+        if !active {
+            hud.show(icon: "🎮", text: "PadSeek off", detail: "Press Options + Create to turn on", color: .gray)
+        } else if mode == .media {
+            hud.show(icon: "🎬", text: "Media mode", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
+        } else {
+            hud.show(icon: "🖱️", text: "Mouse mode", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
+        }
     }
 
     func releaseAll() {
@@ -238,13 +363,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let title: String
         let light: GCColor
         if !active {
-            title = "🎮 off"; modeLine.title = "OFF (press L1 + R1 to start)"
+            title = "🎮 off"; modeLine.title = "OFF (press Options + Create to start)"
             light = GCColor(red: 0.2, green: 0.2, blue: 0.2)
         } else if mode == .media {
-            title = "🎮 ▶︎"; modeLine.title = "ON: Media mode"
+            title = "🎮 Media"; modeLine.title = "ON: Media mode"
             light = GCColor(red: 0, green: 0.4, blue: 1)
         } else {
-            title = "🎮 🖱"; modeLine.title = "ON: Mouse mode"
+            title = "🎮 Mouse"; modeLine.title = "ON: Mouse mode"
             light = GCColor(red: 0, green: 1, blue: 0.3)
         }
         statusItem.button?.title = controller == nil ? "🎮?" : title

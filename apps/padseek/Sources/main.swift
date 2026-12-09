@@ -353,11 +353,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setTriggers()
         if !active { buzz(1, strong: true) } else if mode == .media { buzz(active ? 2 : 1) } else { buzz(1) }
         if !active {
-            hud.show(symbol: "gamecontroller.fill", text: "PadSeek off", detail: "Press Options + Create to turn on", color: .systemGray)
+            hud.show(symbol: "gamecontroller.fill", text: "Mouse mode off", detail: "Press Options + Create to turn on", color: .systemGray)
         } else if mode == .media {
-            hud.show(symbol: "play.fill", text: "Media mode", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
+            hud.show(symbol: "play.fill", text: "Media mode on", detail: "D-pad seeks  ·  X plays / pauses", color: .systemBlue)
         } else {
-            hud.show(symbol: "cursorarrow", text: "Mouse mode", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
+            hud.show(symbol: "cursorarrow", text: "Mouse mode on", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
         }
     }
 

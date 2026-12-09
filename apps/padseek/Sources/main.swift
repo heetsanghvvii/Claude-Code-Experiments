@@ -19,6 +19,15 @@ import CoreHaptics
 //   X                : left click (hold to drag)
 //   Square           : right click
 
+
+// Simple log for troubleshooting: ~/Library/Logs/PadSeek.log
+func plog(_ msg: String) {
+    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/PadSeek.log")
+    let line = "\(Date()) \(msg)\n"
+    if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
+    else { try? line.write(to: url, atomically: true, encoding: .utf8) }
+}
+
 enum Key: CGKeyCode { case left = 123, right = 124, down = 125, up = 126, space = 49 }
 enum Mode { case media, mouse }
 
@@ -215,7 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
 
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(opts)
+        let ok = AXIsProcessTrustedWithOptions(opts)
+        plog("launch, accessibility trusted = \(ok), controllers = \(GCController.controllers().count)")
 
         GCController.shouldMonitorBackgroundEvents = true
         NotificationCenter.default.addObserver(self, selector: #selector(connected(_:)), name: .GCControllerDidConnect, object: nil)
@@ -246,6 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func attach(_ c: GCController) {
+        plog("controller seen: \(c.vendorName ?? "?") type=\(type(of: c.physicalInputProfile)) extended=\(c.extendedGamepad != nil) create=\(c.extendedGamepad?.buttonOptions != nil)")
         guard let p = c.extendedGamepad else { return }
         controller = c
         pad = p
@@ -260,6 +271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         p.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in
             guard let self = self else { return }
+            plog("Options \(pressed ? "down" : "up")")
             if pressed {
                 self.comboFired = false
                 if create?.isPressed == true { self.comboFired = true; self.toggleActive() }
@@ -271,6 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         create?.pressedChangedHandler = { [weak self] _, _, pressed in
+            plog("Create \(pressed ? "down" : "up")")
             guard let self = self, pressed, self.pad?.buttonMenu.isPressed == true, !self.comboFired else { return }
             self.comboFired = true
             self.toggleActive()
@@ -311,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func toggleActive() {
         active.toggle()
+        plog("toggled, active = \(active)")
         releaseAll()
         if active { mode = .media }
         refresh()

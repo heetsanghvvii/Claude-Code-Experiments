@@ -9,6 +9,13 @@ for arch in arm64 x86_64; do
 done
 lipo -create build/PadSeek-arm64 build/PadSeek-x86_64 -output build/PadSeek.app/Contents/MacOS/PadSeek
 cp Info.plist build/PadSeek.app/Contents/Info.plist
-codesign --force --deep --sign - build/PadSeek.app
+# Sign with the stable local identity if this Mac has one (keeps the
+# Accessibility permission across rebuilds); otherwise ad-hoc (CI).
+KC="$HOME/Library/Keychains/padseek-signing.keychain-db"
+if [ -f "$KC" ] && security unlock-keychain -p padseek "$KC" 2>/dev/null; then
+  codesign --force --deep --keychain "$KC" --sign "PadSeek Local Signing" build/PadSeek.app
+else
+  codesign --force --deep --sign - build/PadSeek.app
+fi
 (cd build && ditto -c -k --keepParent PadSeek.app PadSeek.zip)
 echo "Built build/PadSeek.zip"

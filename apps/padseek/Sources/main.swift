@@ -63,7 +63,7 @@ final class IslandView: NSView {
         p.curve(to: NSPoint(x: b.maxX, y: b.maxY),
                 controlPoint1: NSPoint(x: b.maxX - f, y: b.maxY), controlPoint2: NSPoint(x: b.maxX - f, y: b.maxY))
         p.close()
-        NSColor.black.setFill()
+        NSColor(deviceRed: 0, green: 0, blue: 0, alpha: 1).setFill()  // pure black, same as the notch
         p.fill()
     }
 }
@@ -85,7 +85,8 @@ final class ModeHUD {
                            backing: .buffered, defer: true)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false  // shadow adds a grey halo + light rim that makes it look not-black
+        panel.appearance = NSAppearance(named: .darkAqua)
         panel.level = .screenSaver
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

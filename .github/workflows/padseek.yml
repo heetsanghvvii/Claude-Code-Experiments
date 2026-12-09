@@ -1,0 +1,17 @@
+name: Build PadSeek (macOS)
+on:
+  push:
+    paths:
+      - "apps/padseek/**"
+      - ".github/workflows/padseek.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash apps/padseek/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PadSeek
+          path: apps/padseek/build/PadSeek.zip

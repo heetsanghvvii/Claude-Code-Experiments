@@ -7,24 +7,16 @@ import AudioToolbox
 // PadSeek: PS5 DualSense -> media + mouse control on macOS.
 //
 // Options + Create   : turn PadSeek ON / OFF together (starts OFF)
-// Options alone      : switch Media mode <-> Mouse mode (on release)
-// L1 / R1            : volume down / up (hold to repeat)
-// Touchpad           : slide = move cursor, press = click
+// Left stick         : move cursor (touchpad does too: slide = move, press = click)
+// Right stick        : scroll
+// X                  : left click (hold to drag)
+// Square             : Space (play / pause)
+// Circle             : F (fullscreen)
 // Triangle           : leave fullscreen (Esc), otherwise back (Cmd+[)
+// L2                 : right click
+// D-pad              : arrow keys (seek, menus; hold to repeat)
+// L1 / R1            : volume down / up (hold to repeat)
 // R1 + R2 held       : left stick left/right = switch app, up/down = switch window
-//
-// Media mode
-//   D-pad left/right : Left/Right arrow (seek back/forward, hold to repeat)
-//   D-pad up/down    : Up/Down arrow (volume in most players)
-//   X                : Space (play / pause)
-//   Circle           : F (fullscreen)
-//
-// Mouse mode
-//   Left stick       : move cursor
-//   Right stick      : scroll
-//   X                : left click (hold to drag)
-//   Square           : right click
-
 
 // Simple log for troubleshooting: ~/Library/Logs/PadSeek.log
 func plog(_ msg: String) {
@@ -35,7 +27,6 @@ func plog(_ msg: String) {
 }
 
 enum Key: CGKeyCode { case left = 123, right = 124, down = 125, up = 126, space = 49, f = 3 }
-enum Mode { case media, mouse }
 enum StickDir { case left, right, up, down }
 
 final class KeyRepeater {
@@ -199,13 +190,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var modeLine: NSMenuItem!
 
     var active = false
-    var mode: Mode = .media
     var pad: GCExtendedGamepad?
     var controller: GCController?
     var repeaters: [Key: KeyRepeater] = [:]
     var mouseTimer: Timer?
     var leftDown = false
     var rightDown = false
+    var l2Used = false
     var scrollAccum: Double = 0
     var comboFired = false
     let volumeRepeater = KeyRepeater()
@@ -238,13 +229,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(modeLine)
         menu.addItem(.separator())
         for line in ["Options + Create together: turn on / off",
-                     "Options alone: switch Media / Mouse",
-                     "L1 / R1: volume down / up",
-                     "Touchpad: slide to move the mouse, press to click",
-                     "△: leave fullscreen, or go back a page",
-                     "Hold R1 + R2, left stick ←→: switch app, ↑↓: switch window",
-                     "Media: D-pad seek & volume, X play/pause, ○ fullscreen",
-                     "Mouse: left stick move, right stick scroll, X click, □ right click"] {
+                     "Left stick or touchpad: move the mouse, right stick: scroll",
+                     "X: click, L2: right click",
+                     "□: play / pause, ○: fullscreen, △: back",
+                     "D-pad: skip back / forward, L1 / R1: volume",
+                     "Hold R1 + R2, left stick ←→: switch app, ↑↓: switch window"] {
             menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
         }
         menu.addItem(.separator())
@@ -314,8 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pad = p
 
         // Options = buttonMenu, Create = buttonOptions on a DualSense.
-        // Options + Create together toggles on/off. Options alone switches mode,
-        // but only on release and only if Create wasn't part of the press.
+        // Both together toggle on/off, whichever goes down first.
         let create = p.buttonOptions
         create?.preferredSystemGestureState = .disabled  // stop Create taking screenshots
         p.buttonHome?.preferredSystemGestureState = .disabled
@@ -327,11 +315,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if pressed {
                 self.comboFired = false
                 if create?.isPressed == true { self.comboFired = true; self.toggleActive() }
-            } else if !self.comboFired && self.active {
-                self.releaseAll()
-                self.mode = (self.mode == .media) ? .mouse : .media
-                self.refresh()
-                self.announce()
             }
         }
         create?.pressedChangedHandler = { [weak self] _, _, pressed in
@@ -346,37 +329,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.dpad.up.pressedChangedHandler = dpadHandler(.up)
         p.dpad.down.pressedChangedHandler = dpadHandler(.down)
 
-        // X (cross) = buttonA, Square = buttonX
+        // X (cross) = buttonA: click.
         p.buttonA.pressedChangedHandler = { [weak self] _, _, pressed in
             guard let self = self, self.active else { return }
-            switch self.mode {
-            case .media: if pressed { self.tap(.space) }
-            case .mouse: self.mouseButton(left: true, down: pressed)
-            }
+            self.mouseButton(left: true, down: pressed)
         }
-        // Circle = buttonB: fullscreen in Media mode ("f" works in YouTube, Netflix, VLC, most web players)
+        // Square = buttonX: play / pause.
+        p.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in
+            guard let self = self, pressed, self.active else { return }
+            self.tap(.space)
+        }
+        // Circle = buttonB: fullscreen ("f" works in YouTube, Netflix, VLC, most web players)
         p.buttonB.pressedChangedHandler = { [weak self] _, _, pressed in
-            guard let self = self, pressed, self.active, self.mode == .media else { return }
+            guard let self = self, pressed, self.active else { return }
             self.tap(.f)
         }
-        p.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in
-            guard let self = self, self.active, self.mode == .mouse else { return }
-            self.mouseButton(left: false, down: pressed)
-        }
-        // Triangle = buttonY: back, in both modes.
+        // L2: right click. Needs a real squeeze, so resting a finger on it does nothing.
+        p.leftTrigger.valueChangedHandler = { [weak self] _, value, _ in self?.l2Click(value) }
+        // Triangle = buttonY: back.
         p.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in
             guard let self = self, pressed, self.active, !self.switching else { return }
             self.goBack()
         }
-        // Touchpad press = left click, in both modes.
+        // Touchpad press = left click.
         (p as? GCDualSenseGamepad)?.touchpadButton.pressedChangedHandler = { [weak self] _, _, pressed in
             guard let self = self, self.active else { return }
             self.touchClick(pressed)
         }
-        // L1 = volume down, R1 = volume up (hold to keep going), in both modes.
+        // L1 = volume down, R1 = volume up (hold to keep going).
         p.leftShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: false, pressed: pressed) }
         p.rightShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: true, pressed: pressed) }
         refresh()
+    }
+
+    func l2Click(_ value: Float) {
+        if rightDown { if value < 0.3 { mouseButton(left: false, down: false) } }
+        else if value > 0.6 && active && !l2Used { l2Used = true; mouseButton(left: false, down: true) }
+        if value < 0.3 { l2Used = false }
     }
 
     // MARK: Touchpad
@@ -507,12 +496,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // The same event the keyboard's volume keys send, so macOS shows its own volume display.
     // If macOS can't change this speaker's volume, use the video player's volume (Up / Down arrow).
-    func volumeStep(up: Bool, anyMode: Bool = false) {
+    func volumeStep(up: Bool) {
         guard trusted() else { return }
         let mac = macCanSetVolume()
         if testing { plog("test volume \(up ? "up" : "down"), via \(mac ? "mac volume" : "player arrows")") }
         if !mac {
-            if mode == .media || anyMode { tap(up ? .up : .down) }
+            tap(up ? .up : .down)
             return
         }
         for state in [0xA, 0xB] {  // key down, key up
@@ -590,7 +579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self = self else { return }
             let r = self.repeaters[key] ?? KeyRepeater()
             self.repeaters[key] = r
-            if pressed && self.active && self.mode == .media {
+            if pressed && self.active {
                 r.start { [weak self] in self?.tap(key) }
             } else {
                 r.stop()
@@ -602,12 +591,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         active.toggle()
         plog("toggled, active = \(active)")
         releaseAll()
-        if active { mode = .media }
         refresh()
         announce()
     }
 
-    // Small buzz in the controller: two taps = on, one long tap = off, one tap = mode switch.
+    // Small buzz in the controller: two taps = on, one long tap = off.
     var hapticEngine: CHHapticEngine?
     func buzz(_ taps: Int, strong: Bool = false) {
         guard let c = controller else { return }
@@ -628,32 +616,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch { hapticEngine = nil }
     }
 
-    // Adaptive triggers: normal when off, light resistance in Media, firmer in Mouse,
-    // so you can feel which mode you're in.
+    // Adaptive triggers: normal when off, light resistance when on, so you can feel it.
     func setTriggers() {
         guard let ds = controller?.physicalInputProfile as? GCDualSenseGamepad else { return }
         for t in [ds.leftTrigger, ds.rightTrigger] {
             if !active { t.setModeOff() }
-            else if mode == .media { t.setModeFeedbackWithStartPosition(0.0, resistiveStrength: 0.25) }
-            else { t.setModeFeedbackWithStartPosition(0.0, resistiveStrength: 0.6) }
+            else { t.setModeFeedbackWithStartPosition(0.0, resistiveStrength: 0.25) }
         }
     }
 
     func announce() {
         setTriggers()
-        if !active { buzz(1, strong: true) } else if mode == .media { buzz(active ? 2 : 1) } else { buzz(1) }
+        if active { buzz(2) } else { buzz(1, strong: true) }
         let ax = AXIsProcessTrusted()
-        plog("announce active=\(active) mode=\(mode) accessibility=\(ax)")
+        plog("announce active=\(active) accessibility=\(ax)")
         if active && !ax {
             hud.show(symbol: "exclamationmark.triangle.fill", text: "Needs permission", detail: "Settings › Accessibility › turn on PadSeek", color: .systemOrange)
             return
         }
         if !active {
             hud.show(symbol: "gamecontroller.fill", text: "Mouse mode off", detail: "Press Options + Create to turn on", color: .systemGray)
-        } else if mode == .media {
-            hud.show(symbol: "play.fill", text: "Media mode on", detail: "X plays / pauses  ·  ○ fullscreen", color: .systemBlue)
         } else {
-            hud.show(symbol: "cursorarrow", text: "Mouse mode on", detail: "Left stick moves  ·  X clicks", color: .systemGreen)
+            hud.show(symbol: "cursorarrow", text: "Mouse mode on", detail: "X clicks  ·  □ plays / pauses", color: .systemGreen)
         }
     }
 
@@ -710,7 +694,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        x: p.leftThumbstick.xAxis.value, y: p.leftThumbstick.yAxis.value)
             if let pad = (p as? GCDualSenseGamepad)?.touchpadPrimary { touchTick(x: pad.xAxis.value, y: pad.yAxis.value) }
         }
-        guard active, !switching, mode == .mouse, let p = pad, AXIsProcessTrusted() else { return }
+        guard active, !switching, let p = pad, AXIsProcessTrusted() else { return }
 
         // Cursor: curved response, fine control near center, fast at the edge.
         let x = Double(p.leftThumbstick.xAxis.value), y = Double(p.leftThumbstick.yAxis.value)
@@ -774,8 +758,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "seekfwd": tap(.right)
         case "full": tap(.f)
         case "back": if !switching { goBack() }
-        case "voldown": volumeStep(up: false, anyMode: true)
-        case "volup": volumeStep(up: true, anyMode: true)
+        case "voldown": volumeStep(up: false)
+        case "volup": volumeStep(up: true)
         case "apps":  // one tap = last app, more taps = further along, pause = pick it
             if !switching { releaseAll(); switching = true }
             phoneSwitchEnd?.cancel()
@@ -842,11 +826,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !active {
             title = "🎮 off"; modeLine.title = "OFF (press Options + Create to start)"
             light = GCColor(red: 0.2, green: 0.2, blue: 0.2)
-        } else if mode == .media {
-            title = "🎮 Media"; modeLine.title = "ON: Media mode"
-            light = GCColor(red: 0, green: 0.4, blue: 1)
         } else {
-            title = "🎮 Mouse"; modeLine.title = "ON: Mouse mode"
+            title = "🎮 on"; modeLine.title = "ON (press Options + Create to stop)"
             light = GCColor(red: 0, green: 1, blue: 0.3)
         }
         statusItem.button?.title = controller == nil ? "🎮?" : title

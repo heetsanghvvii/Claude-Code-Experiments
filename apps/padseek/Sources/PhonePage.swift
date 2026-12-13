@@ -18,7 +18,8 @@ let phonePage = #"""
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; color: #fff; }
 body { font: 15px/1.3 -apple-system, system-ui, sans-serif; }
-main { position: fixed; inset: 0; height: 100dvh; display: grid; gap: 12px; grid-template-rows: auto 1fr auto;
+/* Made for one hand: everything you press is at the bottom, under the thumb. --h and --top track the space above the keyboard. */
+main { position: fixed; left: 0; right: 0; top: var(--top, 0px); height: var(--h, 100dvh); display: grid; gap: 10px; grid-template-rows: auto 1fr auto;
   padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px)
            calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px); }
 button { font: inherit; color: inherit; border: 0; background: #1c1c1e; touch-action: manipulation;
@@ -26,36 +27,40 @@ button { font: inherit; color: inherit; border: 0; background: #1c1c1e; touch-ac
 button:active { transform: scale(.95); background: #3a3a3c; }
 svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 svg .f { fill: currentColor; }
-header { display: flex; align-items: center; gap: 9px; min-height: 44px; }
+header { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 6px; }
 #dot { width: 9px; height: 9px; border-radius: 50%; background: #ff9f0a; flex: none; }
 .on #dot { background: #30d158; }
 #status { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#kb { width: 52px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
-.typing #kb { background: #fff; color: #000; }
-#text { display: none; flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 22px; padding: 0 16px;
+#hand { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; color: #c7c7cc; }
+#bar { display: none; gap: 10px; }
+#text { flex: 1; min-width: 0; height: 50px; border: 0; border-radius: 25px; padding: 0 18px;
   background: #1c1c1e; color: #fff; font: 17px -apple-system, system-ui, sans-serif; outline: none; }
-.typing #text { display: block; }
-.typing #status { display: none; }
+#done { height: 50px; padding: 0 20px; border-radius: 25px; background: #fff; color: #000; font-weight: 600; }
+#done:active { background: #c7c7cc; }
+.typing #bar { display: flex; }
+.typing #keys, .typing header { display: none; }
+.typing main { padding-bottom: 8px; grid-template-rows: 1fr auto; }
 #pad { position: relative; border-radius: 34px; background: #141416; touch-action: none; display: grid; place-items: center; min-height: 0;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .12s; }
-#pad.held { background: #202024; }
-#hint { color: #98989f; text-align: center; line-height: 1.75; padding: 20px; pointer-events: none; transition: opacity .4s; }
+#pad.held { background: #26262b; }
+#strip { position: absolute; top: 14px; bottom: 14px; right: 14px; width: 60px; border-radius: 24px; background: #232326; color: #98989f;
+  display: grid; align-content: space-between; justify-items: center; padding: 16px 0; pointer-events: none; transition: background .12s; }
+.left #strip { right: auto; left: 14px; }
+#strip.held { background: #38383d; color: #fff; }
+#hint { color: #98989f; text-align: center; line-height: 1.75; padding: 16px 88px 16px 16px; pointer-events: none; transition: opacity .4s; }
+.left #hint { padding: 16px 16px 16px 88px; }
 #hint.gone { opacity: 0; }
-section { display: grid; gap: 10px; }
-.row { display: grid; gap: 10px; }
-.big { grid-template-columns: 1fr 1.4fr 1fr; }
-.big button { height: 68px; border-radius: 34px; display: grid; place-items: center; }
-.big svg { width: 30px; height: 30px; }
+#keys { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+#keys button { height: 64px; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 12px; padding: 0; }
 #play { background: #fff; color: #000; }
 #play:active { background: #c7c7cc; }
-.small { grid-template-columns: repeat(5, 1fr); }
-.small button { height: 66px; border-radius: 20px; display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 12px; padding: 0; }
-body:not(.on) section, body:not(.on) #kb { opacity: .35; pointer-events: none; }
+body:not(.on) section, body:not(.on) #bar { opacity: .35; pointer-events: none; }
+@media (max-height: 620px) { #keys button { height: 54px; } #keys svg { width: 24px; height: 24px; } }
 @media (orientation: landscape) and (max-height: 520px) {
-  main { grid-template: auto 1fr / 1fr 330px; }
-  header { grid-column: 2; }
-  #pad { grid-column: 1; grid-row: 1 / 3; }
-  section { grid-column: 2; align-content: end; }
+  body:not(.typing) main { grid-template: auto 1fr / 1fr 330px; }
+  body:not(.typing) header { grid-column: 2; }
+  body:not(.typing) #pad { grid-column: 1; grid-row: 1 / 3; }
+  body:not(.typing) section { grid-column: 2; align-content: end; }
 }
 </style>
 </head>
@@ -64,30 +69,35 @@ body:not(.on) section, body:not(.on) #kb { opacity: .35; pointer-events: none; }
   <header>
     <span id="dot"></span>
     <span id="status" role="status">Connecting…</span>
-    <input id="text" aria-label="Type on your Mac" placeholder="Type on your Mac" enterkeyhint="enter"
-      autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
-    <button id="kb" aria-label="Keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="5.5" width="20" height="13" rx="3"/><path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M7.5 14.5h9"/></svg></button>
+    <button id="hand"></button>
   </header>
-  <div id="pad" aria-label="Touchpad"><p id="hint">Slide to move the mouse<br>Tap to click<br>Two fingers to scroll<br>Two-finger tap for right click<br>Tap, then hold and slide to drag</p></div>
+  <div id="pad" aria-label="Touchpad">
+    <p id="hint">Slide to move<br>Tap to click<br>Hold for right click<br>Tap, then slide to drag<br>Slide the side bar to scroll</p>
+    <div id="strip"><svg viewBox="0 0 24 24"><path d="M6 14.5 12 8.5l6 6"/></svg><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></div>
+  </div>
   <section>
-    <div class="row big">
-      <button data-hold="seekback" aria-label="Skip back"><svg viewBox="0 0 24 24"><path class="f" d="M11 6.5v11L3.5 12zM20 6.5v11L12.5 12z"/></svg></button>
-      <button data-tap="play" id="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="f" d="M3.5 6v12l8.5-6z"/><path d="M16 6.5v11M20.5 6.5v11" stroke-width="2.8"/></svg></button>
-      <button data-hold="seekfwd" aria-label="Skip forward"><svg viewBox="0 0 24 24"><path class="f" d="M13 6.5v11l7.5-5.5zM4 6.5v11l7.5-5.5z"/></svg></button>
-    </div>
-    <div class="row small">
-      <button data-tap="back"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Back</button>
-      <button data-tap="apps"><svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="12.5" height="12.5" rx="3"/><path d="M8.5 4H17a3.5 3.5 0 0 1 3.5 3.5V16"/></svg>Apps</button>
+    <div id="keys">
+      <button data-hold="seekback"><svg viewBox="0 0 24 24"><path class="f" d="M11 6.5v11L3.5 12zM20 6.5v11L12.5 12z"/></svg>Skip back</button>
+      <button data-tap="play" id="play"><svg viewBox="0 0 24 24"><path class="f" d="M3.5 6v12l8.5-6z"/><path d="M16 6.5v11M20.5 6.5v11" stroke-width="2.8"/></svg>Play / pause</button>
+      <button data-hold="seekfwd"><svg viewBox="0 0 24 24"><path class="f" d="M13 6.5v11l7.5-5.5zM4 6.5v11l7.5-5.5z"/></svg>Skip on</button>
       <button data-hold="voldown"><svg viewBox="0 0 24 24"><path class="f" d="M4 9.5v5h3.5L12 18.5v-13l-4.5 4z"/><path d="M16 12h5"/></svg>Quieter</button>
+      <button data-tap="full"><svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></svg>Fullscreen</button>
       <button data-hold="volup"><svg viewBox="0 0 24 24"><path class="f" d="M4 9.5v5h3.5L12 18.5v-13l-4.5 4z"/><path d="M16 12h5M18.5 9.5v5"/></svg>Louder</button>
-      <button data-tap="full"><svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></svg>Full</button>
+      <button data-tap="back"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Back</button>
+      <button id="kb"><svg viewBox="0 0 24 24"><rect x="2" y="5.5" width="20" height="13" rx="3"/><path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M7.5 14.5h9"/></svg>Type</button>
+      <button data-tap="apps"><svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="12.5" height="12.5" rx="3"/><path d="M8.5 4H17a3.5 3.5 0 0 1 3.5 3.5V16"/></svg>Apps</button>
+    </div>
+    <div id="bar">
+      <input id="text" aria-label="Type on your Mac" placeholder="Type on your Mac" enterkeyhint="enter"
+        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button id="done">Done</button>
     </div>
   </section>
 </main>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const pad = $("pad"), text = $("text"), hint = $("hint");
+const pad = $("pad"), strip = $("strip"), text = $("text"), hint = $("hint");
 
 // ---- Key from the QR code. Kept in the link too, so a Home Screen icon still has it.
 let key = location.hash.slice(1);
@@ -184,6 +194,7 @@ document.addEventListener("visibilitychange", () => {
 const fingers = new Map();
 let moved = 0, most = 0, began = 0, lastTap = 0, dragging = false, moveX = 0, moveY = 0, scrollX = 0, scrollY = 0, frame = 0;
 let speedX = 0, speedY = 0, glide = 0, lastScroll = 0;
+let onStrip = false, press = 0;
 
 function flush() {
   frame = 0;
@@ -206,7 +217,8 @@ function startGlide() {  // scrolling keeps rolling after you let go
 }
 function letGo() {
   if (dragging) { send("up"); dragging = false; }
-  fingers.clear(); stopGlide(); stopHold(); pad.classList.remove("held");
+  fingers.clear(); stopGlide(); stopHold(); clearTimeout(press);
+  pad.classList.remove("held"); strip.classList.remove("held");
 }
 
 pad.addEventListener("pointerdown", e => {
@@ -216,9 +228,16 @@ pad.addEventListener("pointerdown", e => {
   const now = performance.now();
   if (!fingers.size) {
     moved = 0; most = 0; began = now; speedX = speedY = 0;
-    if (gliding) moved = 99;                                       // touching to stop a scroll isn't a click
+    const b = strip.getBoundingClientRect();                       // a little wider than it looks
+    onStrip = document.body.classList.contains("left") ? e.clientX < b.right + 8 : e.clientX > b.left - 8;
+    if (onStrip) { strip.classList.add("held"); lastTap = 0; }
+    else if (gliding) moved = 99;                                  // touching to stop a scroll isn't a click
     else if (now - lastTap < 280) { dragging = true; send("down"); pad.classList.add("held"); }  // tap, then hold = drag
   }
+  clearTimeout(press);
+  if (!fingers.size && !onStrip && !dragging && moved < 5) press = setTimeout(() => {  // hold still = right click
+    moved = 99; send("right"); pad.classList.add("held"); setTimeout(() => dragging || pad.classList.remove("held"), 180);
+  }, 480);
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
   most = Math.max(most, fingers.size);
 });
@@ -229,23 +248,27 @@ pad.addEventListener("pointermove", e => {
   f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp;
   moved += Math.hypot(dx, dy);
   if (moved < 5) return;                                           // ignore a wobbly tap
+  clearTimeout(press);
   hint.classList.add("gone");
-  if (fingers.size >= 2) {
-    const n = fingers.size, sx = dx / n * 2.2, sy = dy / n * 2.2;
+  if (fingers.size >= 2 || onStrip) {
+    // The thumb has less room than two fingers, so the bar scrolls further for the same slide.
+    const n = fingers.size, k = onStrip ? 3.6 : 2.2, sx = onStrip ? 0 : dx / n * k, sy = dy / n * k;
     scrollX += sx; scrollY += sy;
     speedX = speedX * 0.8 + sx * n / dt * 0.2; speedY = speedY * 0.8 + sy * n / dt * 0.2;
     lastScroll = performance.now();
   } else if (most < 2 || dragging) {
-    const g = 1.1 + Math.min(Math.hypot(dx, dy) / dt / 1.4, 1) * 2.9;  // slow = exact, fast = across the screen
+    const g = 1.1 + Math.min(Math.hypot(dx, dy) / dt / 1.4, 1) * 3.9;  // slow = exact, fast = across the screen
     moveX += dx * g; moveY += dy * g;
   }
   queue();
 });
 function lift(e) {
   if (!fingers.delete(e.pointerId)) return;
-  if (most === 2 && fingers.size === 1 && moved >= 5) startGlide();
+  clearTimeout(press);
+  if (moved >= 5 && (onStrip ? !fingers.size : most === 2 && fingers.size === 1)) startGlide();
   if (fingers.size) return;
   flush();
+  if (onStrip) { strip.classList.remove("held"); return; }
   const now = performance.now(), tap = e.type === "pointerup" && moved < 5 && now - began < 280;
   if (dragging) { send("up"); dragging = false; pad.classList.remove("held"); lastTap = tap ? now : 0; }
   else if (tap && most === 1) { send("down"); send("up"); lastTap = now; }
@@ -279,21 +302,36 @@ function sync() {
   if (was.length > i || now.length > i) send("type", was.length - i, now.slice(i).join(""));
   was = now;
 }
-let closed = 0;
-$("kb").addEventListener("click", () => {
-  if (performance.now() - closed < 300) return;  // this tap already closed it
-  const on = document.body.classList.toggle("typing");
+function typing(on) {
+  document.body.classList.toggle("typing", on);
   text.value = ""; was = [];
   on ? text.focus() : text.blur();
-});
+}
+$("kb").addEventListener("click", () => typing(true));
+$("done").addEventListener("pointerdown", e => e.preventDefault());
+$("done").addEventListener("click", () => typing(false));
 text.addEventListener("input", sync);
 text.addEventListener("keydown", e => {
   if (e.isComposing) return;
   if (e.key === "Enter") { e.preventDefault(); sync(); send("enter"); text.value = ""; was = []; }
   else if (e.key === "Backspace" && !text.value) send("type", 1, "");
 });
-text.addEventListener("blur", () => { document.body.classList.remove("typing"); text.value = ""; was = []; closed = performance.now(); });
-$("kb").addEventListener("pointerdown", e => e.preventDefault());  // keep focus, so this button can close it
+text.addEventListener("blur", () => document.body.classList.contains("typing") && typing(false));
+// iPhones lay the keyboard over the page, so shrink to what's still visible.
+function fit() {
+  const v = window.visualViewport, st = document.documentElement.style, on = v && document.body.classList.contains("typing");
+  st.setProperty("--h", on ? v.height + "px" : "100dvh");
+  st.setProperty("--top", on ? v.offsetTop + "px" : "0px");
+}
+if (window.visualViewport) for (const ev of ["resize", "scroll"]) visualViewport.addEventListener(ev, fit);
+new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+// ---- Which hand: puts the scroll bar on the thumb's side
+let left = false;
+try { left = localStorage.getItem("hand") === "left"; } catch (e) {}
+function hand() { document.body.classList.toggle("left", left); $("hand").textContent = left ? "Left hand" : "Right hand"; }
+$("hand").addEventListener("click", () => { left = !left; hand(); try { localStorage.setItem("hand", left ? "left" : "right"); } catch (e) {} });
+hand();
 
 connect();
 </script>

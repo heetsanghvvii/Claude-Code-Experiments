@@ -9,6 +9,8 @@ import AudioToolbox
 // Options + Create   : turn PadSeek ON / OFF together (starts OFF)
 // Options alone      : switch Media mode <-> Mouse mode (on release)
 // L1 / R1            : volume down / up (hold to repeat)
+// Touchpad           : slide = move cursor, press = click
+// Triangle           : leave fullscreen (Esc), otherwise back (Cmd+[)
 // R1 + R2 held       : left stick left/right = switch app, up/down = switch window
 //
 // Media mode
@@ -213,6 +215,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var stickDir: StickDir?
     var nextStep: TimeInterval = 0
     var testing = false
+    var touchLast: (x: Float, y: Float)?  // finger position on the touchpad, nil = not touching
+    var touchFreezeUntil: TimeInterval = 0
+    var moveRemainder = CGPoint.zero
+    var lastMove: (time: TimeInterval, to: CGPoint) = (-1, .zero)
+    var clickCount: Int64 = 0
+    var lastClick: (time: TimeInterval, at: CGPoint) = (0, .zero)
+    var lastEscape: TimeInterval = -100
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -225,6 +234,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for line in ["Options + Create together: turn on / off",
                      "Options alone: switch Media / Mouse",
                      "L1 / R1: volume down / up",
+                     "Touchpad: slide to move the mouse, press to click",
+                     "△: leave fullscreen, or go back a page",
                      "Hold R1 + R2, left stick ←→: switch app, ↑↓: switch window",
                      "Media: D-pad seek & volume, X play/pause, ○ fullscreen",
                      "Mouse: left stick move, right stick scroll, X click, □ right click"] {
@@ -256,6 +267,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Test hook: `PadSeek --switch-test` runs volume and app switching without a controller.
         if CommandLine.arguments.contains("--switch-test") { runSwitchTest() }
+
+        // Test hook: `PadSeek --touch-test` runs the touchpad and Triangle without a controller.
+        if CommandLine.arguments.contains("--touch-test") { runTouchTest() }
 
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.mouseTick() }
         refresh()
@@ -330,10 +344,111 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self = self, self.active, self.mode == .mouse else { return }
             self.mouseButton(left: false, down: pressed)
         }
+        // Triangle = buttonY: back, in both modes.
+        p.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in
+            guard let self = self, pressed, self.active, !self.switching else { return }
+            self.goBack()
+        }
+        // Touchpad press = left click, in both modes.
+        (p as? GCDualSenseGamepad)?.touchpadButton.pressedChangedHandler = { [weak self] _, _, pressed in
+            guard let self = self, self.active else { return }
+            self.touchClick(pressed)
+        }
         // L1 = volume down, R1 = volume up (hold to keep going), in both modes.
         p.leftShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: false, pressed: pressed) }
         p.rightShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: true, pressed: pressed) }
         refresh()
+    }
+
+    // MARK: Touchpad
+
+    func touchClick(_ down: Bool) {
+        // Pressing the pad wobbles the finger, so hold the cursor still for a moment.
+        if down { touchFreezeUntil = ProcessInfo.processInfo.systemUptime + 0.15 }
+        mouseButton(left: true, down: down)
+    }
+
+    // x / y are -1...1 across the pad, and exactly 0,0 when no finger is on it.
+    func touchTick(x: Float, y: Float) {
+        guard active, !switching, x != 0 || y != 0 else { touchLast = nil; moveRemainder = .zero; return }
+        defer { touchLast = (x, y) }
+        guard let last = touchLast, ProcessInfo.processInfo.systemUptime > touchFreezeUntil else { return }
+        // The pad is wider than tall, so scale y to keep diagonal movement true.
+        let dx = Double(x - last.x), dy = Double(y - last.y) * 0.55
+        let dist = (dx * dx + dy * dy).squareRoot()
+        guard dist > 0, dist < 0.4, AXIsProcessTrusted() else { return }  // a big jump is a new touch, not a slide
+        let gain = 450 + min(dist / 0.03, 1) * 1100  // slow = precise, fast = across the screen
+        moveRemainder.x += CGFloat(dx * gain)
+        moveRemainder.y -= CGFloat(dy * gain)
+        let mx = moveRemainder.x.rounded(.towardZero), my = moveRemainder.y.rounded(.towardZero)
+        guard mx != 0 || my != 0 else { return }
+        moveRemainder.x -= mx; moveRemainder.y -= my
+        moveCursor(dx: mx, dy: my)
+    }
+
+    func moveCursor(dx: CGFloat, dy: CGFloat) {
+        var pt = cursor()
+        pt.x += dx
+        pt.y += dy
+        pt = clampToDisplays(pt)
+        lastMove = (ProcessInfo.processInfo.systemUptime, pt)
+        CGEvent(mouseEventSource: nil, mouseType: leftDown ? .leftMouseDragged : .mouseMoved,
+                mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
+    }
+
+    // MARK: Back (Triangle)
+
+    // In fullscreen: Esc leaves the video. Otherwise Cmd+[ goes back (browsers, Finder, most apps).
+    // If the window itself is fullscreen Esc changes nothing, so a second press goes back.
+    func goBack() {
+        guard trusted() else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let full = frontWindow().map { w -> Bool in
+            var v: CFTypeRef?
+            AXUIElementCopyAttributeValue(w, "AXFullScreen" as CFString, &v)
+            return (v as? Bool) ?? false
+        } ?? false
+        let escape = full && now - lastEscape > 3
+        if testing { plog("test back, fullscreen=\(full), sends \(escape ? "Esc" : "Cmd+[")") }
+        if escape { lastEscape = now; chord(53, []) } else { lastEscape = -100; chord(33, .maskCommand) }
+    }
+
+    func frontWindow() -> AXUIElement? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.3)
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &v) == .success, let w = v else { return nil }
+        return (w as! AXUIElement)
+    }
+
+    // Needs the page from the test server in front: click = next page, click = fullscreen, back, back.
+    func runTouchTest() {
+        func at(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
+        func click(_ t: Double) { at(t) { self.touchClick(true) }; at(t + 0.08) { self.touchClick(false) } }
+        testing = true
+        active = true
+        at(1.0) {
+            if let w = self.frontWindow() {
+                var p: CFTypeRef?, s: CFTypeRef?, pos = CGPoint.zero, size = CGSize.zero
+                AXUIElementCopyAttributeValue(w, kAXPositionAttribute as CFString, &p)
+                AXUIElementCopyAttributeValue(w, kAXSizeAttribute as CFString, &s)
+                if let p = p, let s = s {
+                    AXValueGetValue(p as! AXValue, .cgPoint, &pos); AXValueGetValue(s as! AXValue, .cgSize, &size)
+                }
+                let c = self.cursor()
+                self.moveCursor(dx: pos.x + size.width / 2 - c.x, dy: pos.y + size.height / 2 - c.y)
+            }
+            plog("test start, front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
+        }
+        at(1.5) { plog("test touch from \(self.cursor())") }
+        for i in 0..<40 { at(1.6 + Double(i) / 120) { self.touchTick(x: 0.1 + Float(i) * 0.01, y: 0.1) } }
+        at(2.2) { self.touchTick(x: 0, y: 0); plog("test touch to \(self.cursor())") }
+        click(2.5)
+        click(4.5)
+        at(7.5) { self.goBack() }
+        at(10.0) { self.goBack() }
+        at(12.0) { self.active = false; self.testing = false; plog("test end") }
     }
 
     // MARK: Volume (L1 / R1)
@@ -546,20 +661,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CGEvent(keyboardEventSource: src, virtualKey: key.rawValue, keyDown: false)?.post(tap: .cghidEventTap)
     }
 
-    func cursor() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
+    // macOS reports the cursor a little late, so while we're moving it, trust our own last
+    // position. Otherwise quick small moves start from an old spot and get lost.
+    func cursor() -> CGPoint {
+        if ProcessInfo.processInfo.systemUptime - lastMove.time < 0.05 { return lastMove.to }
+        return CGEvent(source: nil)?.location ?? .zero
+    }
 
     func mouseButton(left: Bool, down: Bool) {
         guard !(down && switching), trusted() else { return }
         let type: CGEventType = left ? (down ? .leftMouseDown : .leftMouseUp) : (down ? .rightMouseDown : .rightMouseUp)
         if left { leftDown = down } else { rightDown = down }
-        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: cursor(),
-                mouseButton: left ? .left : .right)?.post(tap: .cghidEventTap)
+        let at = cursor(), now = ProcessInfo.processInfo.systemUptime
+        if left && down {  // two quick clicks in one spot = double click
+            let again = now - lastClick.time < NSEvent.doubleClickInterval && hypot(at.x - lastClick.at.x, at.y - lastClick.at.y) < 6
+            clickCount = again ? clickCount + 1 : 1
+            lastClick = (now, at)
+        }
+        let e = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: left ? .left : .right)
+        e?.setIntegerValueField(.mouseEventClickState, value: left ? clickCount : 1)
+        e?.post(tap: .cghidEventTap)
     }
 
     func mouseTick() {
         if let p = pad, !testing {
             switchTick(r1: p.rightShoulder.isPressed, r2: p.rightTrigger.value,
                        x: p.leftThumbstick.xAxis.value, y: p.leftThumbstick.yAxis.value)
+            if let pad = (p as? GCDualSenseGamepad)?.touchpadPrimary { touchTick(x: pad.xAxis.value, y: pad.yAxis.value) }
         }
         guard active, !switching, mode == .mouse, let p = pad, AXIsProcessTrusted() else { return }
 
@@ -568,12 +696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mag = min(1, (x * x + y * y).squareRoot())
         if mag > 0.12 {
             let speed = pow((mag - 0.12) / 0.88, 2) * 22.0
-            var pt = cursor()
-            pt.x += CGFloat(x / mag * speed)
-            pt.y -= CGFloat(y / mag * speed)
-            pt = clampToDisplays(pt)
-            CGEvent(mouseEventSource: nil, mouseType: leftDown ? .leftMouseDragged : .mouseMoved,
-                    mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
+            moveCursor(dx: CGFloat(x / mag * speed), dy: CGFloat(-y / mag * speed))
         }
 
         // Scroll with right stick.

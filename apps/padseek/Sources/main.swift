@@ -222,6 +222,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var clickCount: Int64 = 0
     var lastClick: (time: TimeInterval, at: CGPoint) = (0, .zero)
     var lastEscape: TimeInterval = -100
+    let phone = PhoneRemote()
+    lazy var phoneWindow = PhoneWindow(phone)
+    var phoneItem: NSMenuItem!
+    var phoneOffItem: NSMenuItem!
+    var phoneForgetItem: NSMenuItem!
+    var phoneSwitchEnd: DispatchWorkItem?  // set while the phone has the app switcher open
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -241,6 +247,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      "Mouse: left stick move, right stick scroll, X click, □ right click"] {
             menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
         }
+        menu.addItem(.separator())
+        phoneItem = NSMenuItem(title: "", action: #selector(phoneShow), keyEquivalent: "")
+        phoneForgetItem = NSMenuItem(title: "Forget all phones", action: #selector(phoneForget), keyEquivalent: "")
+        phoneOffItem = NSMenuItem(title: "Turn phone remote off", action: #selector(phoneOff), keyEquivalent: "")
+        for i in [phoneItem!, phoneForgetItem!, phoneOffItem!] { i.target = self; menu.addItem(i) }
         menu.addItem(.separator())
         let ax = NSMenuItem(title: "Open Accessibility Settings", action: #selector(openAX), keyEquivalent: "")
         ax.target = self
@@ -270,6 +281,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Test hook: `PadSeek --touch-test` runs the touchpad and Triangle without a controller.
         if CommandLine.arguments.contains("--touch-test") { runTouchTest() }
+
+        phone.onCommand = { [weak self] in self?.phoneCommand($0) }
+        phone.onPhoneGone = { [weak self] in self?.releaseAll() }
+        phone.onChange = { [weak self] in self?.phoneChanged() }
+        if UserDefaults.standard.bool(forKey: "phoneOn") { phone.start() }
+        phoneChanged()
+        // `PadSeek --phone` opens the code to scan straight away.
+        if CommandLine.arguments.contains("--phone") { phoneShow() }
 
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.mouseTick() }
         refresh()
@@ -488,12 +507,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // The same event the keyboard's volume keys send, so macOS shows its own volume display.
     // If macOS can't change this speaker's volume, use the video player's volume (Up / Down arrow).
-    func volumeStep(up: Bool) {
+    func volumeStep(up: Bool, anyMode: Bool = false) {
         guard trusted() else { return }
         let mac = macCanSetVolume()
         if testing { plog("test volume \(up ? "up" : "down"), via \(mac ? "mac volume" : "player arrows")") }
         if !mac {
-            if mode == .media { tap(up ? .up : .down) }
+            if mode == .media || anyMode { tap(up ? .up : .down) }
             return
         }
         for state in [0xA, 0xB] {  // key down, key up
@@ -507,7 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func switchTick(r1: Bool, r2: Float, x: Float, y: Float) {
         let held = active && r1 && r2 > (switching ? 0.3 : 0.5)
-        guard held, AXIsProcessTrusted() else { if switching { endSwitching() }; return }
+        guard held, AXIsProcessTrusted() else { if switching && phoneSwitchEnd == nil { endSwitching() }; return }
         if !switching {
             releaseAll()
             switching = true
@@ -535,6 +554,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func endSwitching() {
         switching = false
+        phoneSwitchEnd?.cancel(); phoneSwitchEnd = nil
         stickDir = nil
         if cmdHeld { cmdHeld = false; postKey(55, down: false, flags: []) }  // letting go picks the app
     }
@@ -656,9 +676,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func tap(_ key: Key) {
         guard !switching, trusted() else { return }
-        let src = CGEventSource(stateID: .hidSystemState)
-        CGEvent(keyboardEventSource: src, virtualKey: key.rawValue, keyDown: true)?.post(tap: .cghidEventTap)
-        CGEvent(keyboardEventSource: src, virtualKey: key.rawValue, keyDown: false)?.post(tap: .cghidEventTap)
+        // Arrow keys carry the Fn flag, and macOS lets it leak into the next key unless every key
+        // says which flags it has. Fn + F is a system shortcut, so F right after an arrow got lost.
+        let arrow = [Key.left, .right, .up, .down].contains(key)
+        chord(key.rawValue, arrow ? [.maskSecondaryFn, .maskNumericPad] : [])
     }
 
     // macOS reports the cursor a little late, so while we're moving it, trust our own last
@@ -725,6 +746,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return best
     }
+
+    // MARK: Phone remote
+
+    // Works whether or not a controller is connected or turned on.
+    func phoneCommand(_ m: [Any]) {
+        func num(_ i: Int) -> Double {
+            guard m.count > i, let n = (m[i] as? NSNumber)?.doubleValue, n.isFinite else { return 0 }
+            return min(max(n, -3000), 3000)
+        }
+        guard let name = m.first as? String, trusted() else { return }
+        switch name {
+        case "move":
+            moveRemainder.x += CGFloat(num(1)); moveRemainder.y += CGFloat(num(2))
+            let mx = moveRemainder.x.rounded(.towardZero), my = moveRemainder.y.rounded(.towardZero)
+            guard mx != 0 || my != 0 else { return }
+            moveRemainder.x -= mx; moveRemainder.y -= my
+            moveCursor(dx: mx, dy: my)
+        case "scroll":
+            CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                    wheel1: Int32(num(2)), wheel2: Int32(num(1)), wheel3: 0)?.post(tap: .cghidEventTap)
+        case "down": if !leftDown { mouseButton(left: true, down: true) }
+        case "up": if leftDown { mouseButton(left: true, down: false) }
+        case "right": mouseButton(left: false, down: true); mouseButton(left: false, down: false)
+        case "play": tap(.space)
+        case "seekback": tap(.left)
+        case "seekfwd": tap(.right)
+        case "full": tap(.f)
+        case "back": if !switching { goBack() }
+        case "voldown": volumeStep(up: false, anyMode: true)
+        case "volup": volumeStep(up: true, anyMode: true)
+        case "apps":  // one tap = last app, more taps = further along, pause = pick it
+            if !switching { releaseAll(); switching = true }
+            phoneSwitchEnd?.cancel()
+            step(.right)
+            let end = DispatchWorkItem { [weak self] in self?.endSwitching() }
+            phoneSwitchEnd = end
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: end)
+        case "enter": chord(36, [])
+        case "type":  // delete some characters, then type some
+            for _ in 0..<Int(min(max(num(1), 0), 200)) { chord(51, []) }
+            if m.count > 2, let text = m[2] as? String { typeText(text) }
+        default: break
+        }
+    }
+
+    func typeText(_ text: String) {
+        for ch in text.prefix(1000) {  // one at a time, so no character is split
+            let u = Array(String(ch).utf16)
+            for down in [true, false] {
+                let e = CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: 0, keyDown: down)
+                e?.flags = []
+                e?.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u)
+                e?.post(tap: .cghidEventTap)
+            }
+        }
+    }
+
+    func phoneChanged() {
+        let n = phone.connected
+        phoneItem.title = phone.problem ?? (n > 0 ? "📱 Phone connected" : "📱 Use your phone as a remote…")
+        phoneOffItem.isHidden = !phone.running
+        phoneForgetItem.isHidden = !phone.running
+        if n > 0 && phoneWindow.isOpen {
+            phoneWindow.close()
+            hud.show(symbol: "iphone", text: "Phone connected", detail: "Slide on your phone to move the mouse", color: .systemGreen)
+        }
+    }
+
+    @objc func phoneShow() {
+        phone.start()
+        guard phone.running else { return }
+        UserDefaults.standard.set(true, forKey: "phoneOn")
+        phoneWindow.show()
+    }
+
+    @objc func phoneOff() {
+        UserDefaults.standard.set(false, forKey: "phoneOn")
+        phoneWindow.close()
+        phone.stop()
+    }
+
+    @objc func phoneForget() { phoneWindow.close(); phone.forgetPhones() }
 
     // MARK: UI
 

@@ -22,6 +22,19 @@ Starts OFF. Light bar: grey = off, blue = media, green = mouse.
 | **Mouse** X | Left click (hold to drag) |
 | **Mouse** Square | Right click |
 
+## Use a phone as the remote
+Menu bar > "Use your phone as a remote…", then scan the code with the phone's camera (same Wi-Fi as the Mac). Nothing to install, and no controller needed. It stays off until you turn it on.
+
+| On the phone | Action |
+|---|---|
+| Slide / tap | Move the cursor / click |
+| Two fingers / two-finger tap | Scroll / right click |
+| Tap, then hold and slide | Drag |
+| Buttons | Skip, play / pause, back, switch app, volume, fullscreen |
+| Keyboard button | Type on the Mac |
+
+The code contains a secret key; anyone who has it and is on the same Wi-Fi can control the Mac. "Forget all phones" makes a new one. The key is never sent over the network, but the commands themselves (including typed text) are not encrypted, so use it on a Wi-Fi you trust and don't type passwords with it.
+
 ## Install
 1. Download the `PadSeek` artifact from the latest "Build PadSeek (macOS)" GitHub Actions run, unzip it (twice), drag `PadSeek.app` to Applications.
 2. First launch: right click > Open (app is not notarized).

@@ -2,16 +2,20 @@ import AppKit
 import GameController
 import ApplicationServices
 import CoreHaptics
+import AudioToolbox
 
 // PadSeek: PS5 DualSense -> media + mouse control on macOS.
 //
 // Options + Create   : turn PadSeek ON / OFF together (starts OFF)
 // Options alone      : switch Media mode <-> Mouse mode (on release)
+// L1 / R1            : volume down / up (hold to repeat)
+// R1 + R2 held       : left stick left/right = switch app, up/down = switch window
 //
 // Media mode
 //   D-pad left/right : Left/Right arrow (seek back/forward, hold to repeat)
 //   D-pad up/down    : Up/Down arrow (volume in most players)
 //   X                : Space (play / pause)
+//   Circle           : F (fullscreen)
 //
 // Mouse mode
 //   Left stick       : move cursor
@@ -30,15 +34,16 @@ func plog(_ msg: String) {
 
 enum Key: CGKeyCode { case left = 123, right = 124, down = 125, up = 126, space = 49, f = 3 }
 enum Mode { case media, mouse }
+enum StickDir { case left, right, up, down }
 
 final class KeyRepeater {
     var timer: Timer?
-    func start(_ action: @escaping () -> Void) {
+    func start(every interval: TimeInterval = 0.3, _ action: @escaping () -> Void) {
         stop()
         action()
         timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
             action()
-            self?.timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in action() }
+            self?.timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in action() }
         }
     }
     func stop() { timer?.invalidate(); timer = nil }
@@ -201,6 +206,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var rightDown = false
     var scrollAccum: Double = 0
     var comboFired = false
+    let volumeRepeater = KeyRepeater()
+    var pendingR1: DispatchWorkItem?  // R1 waits a moment, in case it's the start of R1 + R2
+    var switching = false             // R1 + R2 held: left stick switches apps / windows
+    var cmdHeld = false               // Cmd is down, so the macOS app switcher is on screen
+    var stickDir: StickDir?
+    var nextStep: TimeInterval = 0
+    var testing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -212,6 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         for line in ["Options + Create together: turn on / off",
                      "Options alone: switch Media / Mouse",
+                     "L1 / R1: volume down / up",
+                     "Hold R1 + R2, left stick ←→: switch app, ↑↓: switch window",
                      "Media: D-pad seek & volume, X play/pause, ○ fullscreen",
                      "Mouse: left stick move, right stick scroll, X click, □ right click"] {
             menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
@@ -240,9 +254,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        // Test hook: `PadSeek --switch-test` runs volume and app switching without a controller.
+        if CommandLine.arguments.contains("--switch-test") { runSwitchTest() }
+
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.mouseTick() }
         refresh()
     }
+
+    func applicationWillTerminate(_ notification: Notification) { releaseAll() }
 
     // MARK: Controller wiring
 
@@ -311,7 +330,124 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self = self, self.active, self.mode == .mouse else { return }
             self.mouseButton(left: false, down: pressed)
         }
+        // L1 = volume down, R1 = volume up (hold to keep going), in both modes.
+        p.leftShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: false, pressed: pressed) }
+        p.rightShoulder.pressedChangedHandler = { [weak self] _, _, pressed in self?.volumeButton(up: true, pressed: pressed) }
         refresh()
+    }
+
+    // MARK: Volume (L1 / R1)
+
+    func volumeButton(up: Bool, pressed: Bool) {
+        let wasPending = pendingR1 != nil
+        pendingR1?.cancel(); pendingR1 = nil
+        volumeRepeater.stop()
+        guard active, !switching else { return }
+        if !up {
+            if pressed { volumeRepeater.start(every: 0.1) { [weak self] in self?.volumeStep(up: false) } }
+        } else if pressed {
+            guard (pad?.rightTrigger.value ?? 0) < 0.3 else { return }  // R2 already down: this is the combo
+            let work = DispatchWorkItem { [weak self] in
+                guard let self = self else { return }
+                self.pendingR1 = nil
+                self.volumeRepeater.start(every: 0.1) { [weak self] in self?.volumeStep(up: true) }
+            }
+            pendingR1 = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+        } else if wasPending {
+            volumeStep(up: true)  // quick tap
+        }
+    }
+
+    // TVs and monitors over HDMI often have no volume macOS can change.
+    func macCanSetVolume() -> Bool {
+        var dev = AudioDeviceID(0), size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &dev) == noErr else { return true }
+        addr.mSelector = kAudioHardwareServiceDeviceProperty_VirtualMainVolume
+        addr.mScope = kAudioDevicePropertyScopeOutput
+        var settable = DarwinBoolean(false)
+        return AudioObjectHasProperty(dev, &addr) && AudioObjectIsPropertySettable(dev, &addr, &settable) == noErr && settable.boolValue
+    }
+
+    // The same event the keyboard's volume keys send, so macOS shows its own volume display.
+    // If macOS can't change this speaker's volume, use the video player's volume (Up / Down arrow).
+    func volumeStep(up: Bool) {
+        guard trusted() else { return }
+        let mac = macCanSetVolume()
+        if testing { plog("test volume \(up ? "up" : "down"), via \(mac ? "mac volume" : "player arrows")") }
+        if !mac {
+            if mode == .media { tap(up ? .up : .down) }
+            return
+        }
+        for state in [0xA, 0xB] {  // key down, key up
+            NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(state << 8)),
+                               timestamp: 0, windowNumber: 0, context: nil, subtype: 8,
+                               data1: ((up ? 0 : 1) << 16) | (state << 8), data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
+        }
+    }
+
+    // MARK: App / window switching (R1 + R2 + left stick)
+
+    func switchTick(r1: Bool, r2: Float, x: Float, y: Float) {
+        let held = active && r1 && r2 > (switching ? 0.3 : 0.5)
+        guard held, AXIsProcessTrusted() else { if switching { endSwitching() }; return }
+        if !switching {
+            releaseAll()
+            switching = true
+            stickDir = nil
+        }
+        // One step per flick; holding the stick keeps stepping.
+        guard max(abs(x), abs(y)) > (stickDir == nil ? 0.6 : 0.35) else { stickDir = nil; return }
+        let dir: StickDir = abs(x) >= abs(y) ? (x > 0 ? .right : .left) : (y > 0 ? .up : .down)
+        let now = ProcessInfo.processInfo.systemUptime
+        if dir != stickDir { nextStep = now + 0.5 } else if now < nextStep { return } else { nextStep = now + 0.25 }
+        stickDir = dir
+        step(dir)
+    }
+
+    func step(_ dir: StickDir) {
+        switch dir {
+        case .left, .right:
+            if !cmdHeld { cmdHeld = true; postKey(55, down: true, flags: .maskCommand) }
+            chord(48, dir == .left ? [.maskCommand, .maskShift] : .maskCommand)  // Tab
+        case .up, .down:
+            guard !cmdHeld else { return }  // app switcher is open: up/down does nothing there
+            chord(50, dir == .up ? [.maskCommand, .maskShift] : .maskCommand)    // ` = next window of this app
+        }
+    }
+
+    func endSwitching() {
+        switching = false
+        stickDir = nil
+        if cmdHeld { cmdHeld = false; postKey(55, down: false, flags: []) }  // letting go picks the app
+    }
+
+    func chord(_ key: CGKeyCode, _ flags: CGEventFlags) {
+        postKey(key, down: true, flags: flags)
+        postKey(key, down: false, flags: flags)
+    }
+
+    func postKey(_ key: CGKeyCode, down: Bool, flags: CGEventFlags) {
+        let e = CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: key, keyDown: down)
+        e?.flags = flags
+        e?.post(tap: .cghidEventTap)
+    }
+
+    func runSwitchTest() {
+        func at(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
+        func front() -> String { NSWorkspace.shared.frontmostApplication?.localizedName ?? "?" }
+        testing = true
+        active = true
+        at(1.0) { plog("test start, front=\(front())"); self.volumeStep(up: true) }
+        at(2.0) { self.volumeStep(up: false) }
+        for (n, t) in [3.0, 5.0].enumerated() {  // switch away, then back
+            at(t) { self.switchTick(r1: true, r2: 1, x: 1, y: 0) }
+            at(t + 0.4) { self.switchTick(r1: false, r2: 0, x: 0, y: 0) }
+            at(t + 1.2) { plog("test switch \(n + 1), front=\(front()), cmdHeld=\(self.cmdHeld)") }
+        }
+        at(7.0) { self.active = false; self.testing = false }
     }
 
     func dpadHandler(_ key: Key) -> GCControllerButtonValueChangedHandler {
@@ -388,6 +524,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func releaseAll() {
         repeaters.values.forEach { $0.stop() }
+        pendingR1?.cancel(); pendingR1 = nil
+        volumeRepeater.stop()
+        if switching { endSwitching() }  // never leave Cmd stuck down
         if leftDown { mouseButton(left: true, down: false) }
         if rightDown { mouseButton(left: false, down: false) }
     }
@@ -401,7 +540,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func tap(_ key: Key) {
-        guard trusted() else { return }
+        guard !switching, trusted() else { return }
         let src = CGEventSource(stateID: .hidSystemState)
         CGEvent(keyboardEventSource: src, virtualKey: key.rawValue, keyDown: true)?.post(tap: .cghidEventTap)
         CGEvent(keyboardEventSource: src, virtualKey: key.rawValue, keyDown: false)?.post(tap: .cghidEventTap)
@@ -410,7 +549,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func cursor() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
     func mouseButton(left: Bool, down: Bool) {
-        guard trusted() else { return }
+        guard !(down && switching), trusted() else { return }
         let type: CGEventType = left ? (down ? .leftMouseDown : .leftMouseUp) : (down ? .rightMouseDown : .rightMouseUp)
         if left { leftDown = down } else { rightDown = down }
         CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: cursor(),
@@ -418,7 +557,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func mouseTick() {
-        guard active, mode == .mouse, let p = pad, AXIsProcessTrusted() else { return }
+        if let p = pad, !testing {
+            switchTick(r1: p.rightShoulder.isPressed, r2: p.rightTrigger.value,
+                       x: p.leftThumbstick.xAxis.value, y: p.leftThumbstick.yAxis.value)
+        }
+        guard active, !switching, mode == .mouse, let p = pad, AXIsProcessTrusted() else { return }
 
         // Cursor: curved response, fine control near center, fast at the edge.
         let x = Double(p.leftThumbstick.xAxis.value), y = Double(p.leftThumbstick.yAxis.value)

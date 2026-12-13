@@ -6,11 +6,15 @@ Starts OFF. Light bar: grey = off, blue = media, green = mouse.
 
 | Input | Action |
 |---|---|
-| L1 + R1 | Turn on / off |
+| Options + Create | Turn on / off |
 | Options | Switch Media / Mouse mode |
+| L1 / R1 | Volume down / up (hold to repeat). On a TV or monitor whose volume macOS can't change, Media mode changes the player's volume instead |
+| Hold R1 + R2, left stick left / right | Switch app (let go to pick) |
+| Hold R1 + R2, left stick up / down | Switch window of the current app |
 | **Media** D-pad left / right | Seek back / forward (Arrow keys, hold to repeat) |
 | **Media** D-pad up / down | Volume (Up / Down arrow) |
 | **Media** X | Play / pause (Space) |
+| **Media** Circle | Fullscreen (F) |
 | **Mouse** Left stick | Move cursor |
 | **Mouse** Right stick | Scroll |
 | **Mouse** X | Left click (hold to drag) |

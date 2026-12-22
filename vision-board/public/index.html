@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make your 2027 vision board</title>
+<meta name="description" content="Type your goals, get a photo board. Download it as a phone wallpaper, laptop wallpaper or A4 print. Free, no sign up.">
+<meta name="theme-color" content="#1E6B5C">
+<meta property="og:title" content="Make your 2027 vision board">
+<meta property="og:description" content="Type your goals, get a photo board for your phone, laptop or wall. Free, no sign up.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section class="mat" aria-label="Your board">
+    <div class="stage" id="stage">
+      <canvas id="board" role="img" aria-label="Preview of your vision board"></canvas>
+      <span class="dim dim-w" id="dimW" aria-hidden="true"></span>
+      <span class="dim dim-h" id="dimH" aria-hidden="true"></span>
+    </div>
+    <div class="tools">
+      <p id="hint">Tap a tile to change it</p>
+      <div id="tileTools" hidden>
+        <button type="button" id="prev" aria-label="Previous tile">‹</button>
+        <button type="button" id="next" aria-label="Next tile">›</button>
+        <button type="button" id="swap">Swap photo</button>
+        <label class="btn">Use my photo<input type="file" id="ownOne" accept="image/*"></label>
+        <button type="button" id="done">Done</button>
+      </div>
+      <button type="button" id="shuffle">Shuffle layout</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h1>Make your 2027 vision board</h1>
+
+    <form id="goalForm" autocomplete="off">
+      <div id="goals"></div>
+      <div class="add" id="add"><span>Add</span></div>
+      <label class="field" for="word">Your word for 2027</label>
+      <input id="word" maxlength="16" placeholder="Bold">
+      <button class="primary" id="find">Find photos</button>
+      <label class="btn wide">Add my own photos<input type="file" id="ownMany" accept="image/*" multiple></label>
+      <p class="status" id="status" role="status"></p>
+    </form>
+
+    <fieldset>
+      <legend>Size</legend>
+      <div class="seg four" id="size">
+        <label><input type="radio" name="size" value="phone"><span>Phone</span></label>
+        <label><input type="radio" name="size" value="laptop"><span>Laptop</span></label>
+        <label><input type="radio" name="size" value="print"><span>A4 print</span></label>
+        <label><input type="radio" name="size" value="custom"><span>Custom</span></label>
+      </div>
+      <div class="custom" id="custom" hidden>
+        <input id="cw" type="number" min="1" step="any" inputmode="decimal" aria-label="Width">
+        <span>by</span>
+        <input id="ch" type="number" min="1" step="any" inputmode="decimal" aria-label="Height">
+        <select id="cu" aria-label="Unit"><option value="ratio">ratio</option><option value="px">px</option><option value="cm">cm</option><option value="in">inches</option></select>
+      </div>
+      <p class="status" id="sizeNote" role="status"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Style</legend>
+      <div class="seg" id="style">
+        <label><input type="radio" name="style" value="overlap"><span>Overlapping</span></label>
+        <label><input type="radio" name="style" value="grid"><span>Clean grid</span></label>
+      </div>
+      <label class="field row" for="count">Photos <output id="countOut"></output></label>
+      <input type="range" id="count" min="4" max="20">
+      <div class="colors" id="colors" role="radiogroup" aria-label="Board colour"></div>
+      <label class="check"><input type="checkbox" id="showGoals"> Write my goals on the photos</label>
+    </fieldset>
+
+    <div class="finish">
+      <button type="button" class="primary" id="download">Download board</button>
+      <button type="button" class="wide" id="share">Share</button>
+    </div>
+    <p class="status" id="finishNote" role="status"></p>
+
+    <details id="credits" hidden><summary>Photo credits</summary><ul id="creditList"></ul></details>
+    <footer>Photos provided by <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>. Your own photos stay on this device. Goal words are sent to search for photos.</footer>
+  </section>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

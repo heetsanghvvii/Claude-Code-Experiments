@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zoom Test</title>
+<style>body{margin:0;padding:12px;background:#000;color:#eee;font:16px -apple-system,sans-serif}video,img{width:100%;border-radius:10px}button,select,input{font:inherit;width:100%;margin:6px 0;padding:12px;box-sizing:border-box}pre{white-space:pre-wrap;font-size:13px}</style>
+<button id="start">Start camera</button>
+<select id="cam"></select>
+<video id="v" playsinline muted autoplay></video>
+<input id="zoom" type="range" disabled>
+<pre id="info"></pre>
+<button id="snap">Take test shot</button>
+<img id="shot" alt="">
+<script>
+const $ = id => document.getElementById(id);
+let stream, track;
+function report() {
+  const c = track.getCapabilities?.() || {}, s = track.getSettings();
+  $('info').textContent = `Camera: ${track.label}\nVideo: ${$('v').videoWidth} x ${$('v').videoHeight}\n` +
+    (c.zoom ? `Zoom: ${s.zoom} (range ${c.zoom.min} to ${c.zoom.max})` : 'Zoom: NOT SUPPORTED');
+}
+async function open(id) {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video: {
+    ...(id ? { deviceId: { exact: id } } : { facingMode: 'environment' }),
+    width: { ideal: 3840 }, height: { ideal: 2160 } } });
+  track = stream.getVideoTracks()[0];
+  $('v').srcObject = stream; await $('v').play();
+  const z = track.getCapabilities?.().zoom, el = $('zoom');
+  el.disabled = !z;
+  if (z) { el.min = z.min; el.max = Math.min(z.max, 16); el.step = 0.1; el.value = track.getSettings().zoom || 1; }
+  report();
+}
+const fail = e => $('info').textContent = 'Failed: ' + e.message;
+$('start').onclick = async () => {
+  try {
+    await open();
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    $('cam').replaceChildren(...cams.map(d => new Option(d.label, d.deviceId)));
+    const tele = cams.find(d => /telephoto/i.test(d.label));
+    if (tele) { $('cam').value = tele.deviceId; await open(tele.deviceId); }
+    else $('cam').value = track.getSettings().deviceId;
+  } catch (e) { fail(e); }
+};
+$('cam').onchange = () => open($('cam').value).catch(fail);
+$('zoom').oninput = () => track.applyConstraints({ advanced: [{ zoom: +$('zoom').value }] }).then(report, fail);
+$('snap').onclick = () => {
+  if (!track) return;
+  const c = document.createElement('canvas');
+  c.width = $('v').videoWidth; c.height = $('v').videoHeight;
+  c.getContext('2d').drawImage($('v'), 0, 0);
+  $('shot').src = c.toDataURL('image/jpeg', 0.95); report();
+};
+</script>

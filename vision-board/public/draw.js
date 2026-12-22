@@ -163,6 +163,14 @@ function drawWord(ctx, r, word, unit, overlap, color) {
   ctx.restore();
 }
 
+// Not canvas.toBlob: Chrome can hold that back for several seconds waiting for
+// idle time, and by then phones refuse to open the share sheet.
+export async function toBlob(canvas, type, quality) {
+  const url = canvas.toDataURL(type, quality);
+  if (!url.startsWith(`data:${type}`)) throw new Error('canvas too large');
+  return (await fetch(url)).blob();
+}
+
 export function drawMat(ctx, W, H, step) {
   ctx.fillStyle = '#1E6B5C'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1;

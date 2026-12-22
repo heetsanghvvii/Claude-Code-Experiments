@@ -1,5 +1,6 @@
 import { SIZES, customSize, searchTerms, hit } from './layout.js';
-import { drawBoard, shareCard } from './draw.js';
+import { drawBoard, shareCard, toBlob } from './draw.js';
+import { cutouts } from './cutouts.js';
 
 const $ = (id) => document.getElementById(id);
 const CATS = {
@@ -288,7 +289,6 @@ $('ownMany').onchange = async (e) => {
 
 /* Finish */
 
-const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), type, q));
 function saveFile(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
@@ -307,6 +307,17 @@ $('download').onclick = async () => {
     $('finishNote').textContent = state.size === 'print' ? 'Downloaded. Print it on A4 with borderless or fit to page.' : 'Downloaded.';
   } catch { $('finishNote').textContent = 'The download did not work. Pick a smaller size and try again.'; }
   $('download').disabled = false;
+};
+
+$('cutouts').onclick = async () => {
+  const imgs = slots.filter((s) => s.img).map((s) => s.img);
+  if (!imgs.length) { $('finishNote').textContent = 'Add some photos to the board first.'; return; }
+  $('cutouts').disabled = true;
+  try {
+    saveFile(await cutouts({ imgs, word: state.word.trim() || '2027', goals: filled().map((g) => g.text.trim()) }), 'vision-board-cutouts.pdf');
+    $('finishNote').textContent = 'Downloaded. Print on A4, cut along the lines, stick them on a board.';
+  } catch { $('finishNote').textContent = 'The cut-outs did not work. Try again with fewer photos.'; }
+  $('cutouts').disabled = false;
 };
 
 $('share').onclick = async () => {
